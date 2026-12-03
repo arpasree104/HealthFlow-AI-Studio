@@ -262,6 +262,41 @@
       </div>
       <button id="btnGenerate" class="btn-sky text-lg px-6 py-3">🚀 สร้างสตอรี่บอร์ด & คำสั่ง Google Flow</button>
     </div>
+
+    <div class="card border-violet-100">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">🔁</span>
+          <h3 class="font-kanit text-lg font-semibold text-slate-800">ช่องทางเสริม: ให้ AI ตัวอื่นเขียนสตอรี่บอร์ด</h3>
+        </div>
+        <span class="pill bg-violet-50 text-violet-700">ไม่ต้องใช้ API Key</span>
+      </div>
+      <p class="text-sm text-slate-500 mb-4">ใช้ ChatGPT, Claude, Gemini (เว็บ) หรือ AI อื่นที่คุณมีอยู่แล้ว — คัดลอกคำสั่งไปส่ง แล้วนำคำตอบกลับมาวาง ระบบจะแยกเป็นฉาก ๆ พร้อมบทพากย์ให้ทันที</p>
+      <div class="grid lg:grid-cols-2 gap-4">
+        <div class="rounded-xl bg-violet-50/60 border border-violet-100 p-4">
+          <div class="font-semibold text-violet-800 mb-2">① คัดลอกคำสั่ง แล้วส่งให้ AI</div>
+          <p class="text-xs text-slate-500 mb-3">คำสั่งจะใช้หัวข้อ กลุ่มเป้าหมาย จำนวนฉาก ประเด็น สไตล์ และตัวละครที่กรอกไว้ด้านบน</p>
+          <button type="button" id="btnCopyExtPrompt" class="btn bg-violet-500 text-white hover:bg-violet-600 shadow-sm w-full">📋 คัดลอกคำสั่งสำหรับ AI ตัวอื่น</button>
+          <div class="flex flex-wrap gap-2 mt-3 text-sm">
+            <span class="text-slate-500">เปิด:</span>
+            <a href="https://chatgpt.com/" target="_blank" rel="noopener" class="text-violet-700 underline">ChatGPT</a>
+            <a href="https://claude.ai/new" target="_blank" rel="noopener" class="text-violet-700 underline">Claude</a>
+            <a href="https://gemini.google.com/app" target="_blank" rel="noopener" class="text-violet-700 underline">Gemini</a>
+            <a href="https://copilot.microsoft.com/" target="_blank" rel="noopener" class="text-violet-700 underline">Copilot</a>
+          </div>
+          <div id="extRefNote" class="hidden mt-3 text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-lg p-2"></div>
+        </div>
+        <div class="rounded-xl bg-emerald-50/60 border border-emerald-100 p-4">
+          <div class="font-semibold text-emerald-800 mb-2">② วางคำตอบจาก AI ที่นี่</div>
+          <textarea id="inExtReply" class="input font-mono text-xs" rows="6" placeholder="วางคำตอบทั้งหมดที่ AI ตอบกลับมา (มีข้อความอื่นปนได้ ระบบจะหาส่วนที่เป็น JSON ให้เอง)"></textarea>
+          <div class="flex flex-wrap items-center gap-2 mt-2">
+            <button type="button" id="btnImportExt" class="btn-green">➡️ นำเข้าสตอรี่บอร์ด แล้วไปขั้นถัดไป</button>
+            <button type="button" id="btnClearExt" class="btn-ghost text-sm">ล้าง</button>
+            <span id="extReplyInfo" class="text-xs text-slate-500"></span>
+          </div>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- ===================== STEP 2 ===================== -->
@@ -1052,7 +1087,7 @@
   /* =========================================================
    * Gemini
    * ========================================================= */
-  function buildGeminiPrompt() {
+  function buildGeminiPrompt(external) {
     var aud = getAudience();
     var st = STYLES[state.style] || STYLES.pixar;
     var n = Number(state.sceneCount) || 6;
@@ -1066,14 +1101,18 @@
       'Number of scenes: exactly ' + n,
       'Key points: ' + (pts.length ? pts.join(' | ') : 'Please decide 3 important, medically accurate key points by yourself.'),
       'Visual style: ' + st.en + ' (' + st.prompt + ')',
-      'Main character: ' + (state.charEnabled ? charDesc('en') + (hasCharImage() ? ' (a reference image of this character is attached)' : '') + ' (described separately, do NOT re-describe their appearance in each scene)' : 'none — use generic Thai people'),
+      'Main character: ' + (state.charEnabled ? charDesc('en') + (hasCharImage() && !external ? ' (a reference image of this character is attached)' : '') + ' (described separately, do NOT re-describe their appearance in each scene)' : 'none — use generic Thai people'),
       '',
       'Story arc: hook / problem -> key points -> call to action. Health information must be accurate and follow Thai Ministry of Public Health guidance.',
-      (hasRefs()
+      (external
+        ? externalRefLine()
+        : hasRefs()
         ? 'REFERENCE MATERIALS: ' + refFiles.length + ' attached file(s)' + (state.refUrls.length ? ' and these URLs: ' + state.refUrls.join(' , ') : '') + '. Read them carefully and base the storyboard content, key points and narration primarily on them. Do not invent facts that contradict them. If materials are long, pick the most important messages for the audience.'
         : ''),
       '',
-      'Return ONLY a JSON object (no markdown, no explanation) with this exact shape:',
+      (external
+        ? 'Return the result as ONE JSON code block (```json ... ```) and nothing else, using this exact shape:'
+        : 'Return ONLY a JSON object (no markdown, no explanation) with this exact shape:'),
       '{"topic":"short Thai title of the video","scenes":[{"title":"Thai scene title (short)","keyword":"Thai keyword 2-4 words","location":"English: location / background description","location_th":"same as location, written in Thai","action":"English: what is visible and happening in the image","action_th":"same as action, written in Thai","camera":"English: shot size and angle","camera_th":"same as camera, written in Thai","hasCharacter":true,"motion":"English: image-to-video motion description, natural and gentle","motion_th":"same as motion, written in Thai","narration":"Thai voice-over, polite friendly tone, 90-130 Thai characters so it can be spoken in 8-10 seconds"}]}',
       '',
       'Rules:',
@@ -1085,7 +1124,20 @@
       '- hasCharacter is true only when the main character appears in the scene.',
       '- Exactly ' + n + ' scenes.'
     ];
-    return lines.join('\n');
+    if (external) {
+      lines.push('- Use straight double quotes, valid JSON (no comments, no trailing commas). Do not shorten or skip any field.');
+      lines.push('');
+      lines.push('(ตอบกลับเป็นโค้ด JSON ตามรูปแบบด้านบนเท่านั้น เพื่อนำไปวางในโปรแกรม HealthFlow AI Studio)');
+    }
+    return lines.join('\n').replace(/\n{3,}/g, '\n\n');
+  }
+
+  function externalRefLine() {
+    var parts = [];
+    if (refFiles.length) parts.push('I will attach ' + refFiles.length + ' reference file(s) to this message: ' + refFiles.map(function (f) { return f.name; }).join(', ') + '.');
+    if (state.refUrls.length) parts.push('Reference web pages (please open and read them if you can browse): ' + state.refUrls.join(' , ') + '.');
+    if (!parts.length) return '';
+    return 'REFERENCE MATERIALS: ' + parts.join(' ') + ' Base the storyboard content, key points and narration primarily on these materials. Do not invent facts that contradict them.';
   }
 
   function stripFences(t) {
@@ -1675,6 +1727,7 @@
       copyText(buildCharacterPrompt(), 'คัดลอกคำสั่งสร้างตัวการ์ตูนต้นแบบแล้ว!');
     });
     $('btnGenerate').addEventListener('click', generateStoryboard);
+    bindExternalAi();
   }
 
   function generateStoryboard() {
@@ -1753,6 +1806,173 @@
       runAi();
     });
   }
+
+  /* =========================================================
+   * Use another AI (ChatGPT / Claude / Gemini web): copy prompt → paste reply
+   * ========================================================= */
+  // Alternative key names an AI might use → our field names
+  var EXT_KEY_ALIASES = {
+    title: ['title', 'scene_title', 'sceneTitle', 'name', 'ชื่อฉาก'],
+    keyword: ['keyword', 'keywords', 'tag', 'คำสำคัญ'],
+    location: ['location', 'location_en', 'setting', 'background', 'สถานที่'],
+    location_th: ['location_th', 'locationTh', 'setting_th', 'สถานที่_th'],
+    action: ['action', 'action_en', 'visual', 'description', 'สิ่งที่เกิดขึ้น'],
+    action_th: ['action_th', 'actionTh', 'visual_th', 'description_th'],
+    camera: ['camera', 'camera_en', 'shot', 'camera_angle', 'มุมกล้อง'],
+    camera_th: ['camera_th', 'cameraTh', 'shot_th'],
+    motion: ['motion', 'motion_en', 'movement', 'animation', 'การเคลื่อนไหว'],
+    motion_th: ['motion_th', 'motionTh', 'movement_th'],
+    narration: ['narration', 'voiceover', 'voice_over', 'voiceOver', 'script', 'dialogue', 'บทพากย์', 'คำพูด']
+  };
+
+  function remapExtScene(o) {
+    if (!o || typeof o !== 'object') return null;
+    var out = {};
+    Object.keys(EXT_KEY_ALIASES).forEach(function (k) {
+      var names = EXT_KEY_ALIASES[k];
+      for (var i = 0; i < names.length; i++) {
+        var v = o[names[i]];
+        if (Array.isArray(v)) v = v.join(', ');
+        if (v != null && String(v).trim()) { out[k] = String(v); break; }
+      }
+    });
+    var hc = o.hasCharacter !== undefined ? o.hasCharacter : (o.has_character !== undefined ? o.has_character : o.hasChar);
+    out.hasCharacter = !(hc === false || hc === 'false' || hc === 'no' || hc === 0);
+    return out;
+  }
+
+  function tryParseJson(t) {
+    try { return JSON.parse(t); } catch (e) { /* try to repair below */ }
+    var fixed = t
+      .replace(/[“”„‟]/g, '"')   // smart double quotes
+      .replace(/[‘’]/g, "'")
+      .replace(/,\s*([}\]])/g, '$1')               // trailing commas
+      .replace(/^\s*\/\/.*$/gm, '');               // line comments
+    try { return JSON.parse(fixed); } catch (e2) { return null; }
+  }
+
+  function findSceneArray(obj, depth) {
+    if (!obj || (depth || 0) > 4) return null;
+    if (Array.isArray(obj)) {
+      if (obj.length && typeof obj[0] === 'object' && !Array.isArray(obj[0])) return obj;
+      return null;
+    }
+    if (typeof obj !== 'object') return null;
+    var pref = ['scenes', 'storyboard', 'Scenes', 'ฉาก'];
+    for (var i = 0; i < pref.length; i++) if (Array.isArray(obj[pref[i]])) return obj[pref[i]];
+    var keys = Object.keys(obj);
+    for (var k = 0; k < keys.length; k++) {
+      var r = findSceneArray(obj[keys[k]], (depth || 0) + 1);
+      if (r) return r;
+    }
+    return null;
+  }
+
+  // Returns { topic, scenes } or throws a friendly error
+  function parseStoryboardReply(text) {
+    text = String(text || '').trim();
+    if (!text) throw new Error('ยังไม่ได้วางคำตอบจาก AI');
+    var candidates = [];
+    var re = /```(?:json|JSON)?\s*([\s\S]*?)```/g, m;
+    while ((m = re.exec(text))) candidates.push(m[1].trim());
+    var a = text.indexOf('{'), b = text.lastIndexOf('}');
+    if (a >= 0 && b > a) candidates.push(text.slice(a, b + 1));
+    var a2 = text.indexOf('['), b2 = text.lastIndexOf(']');
+    if (a2 >= 0 && b2 > a2) candidates.push(text.slice(a2, b2 + 1));
+    candidates.push(text);
+    for (var i = 0; i < candidates.length; i++) {
+      var obj = tryParseJson(candidates[i]);
+      var arr = findSceneArray(obj);
+      if (arr && arr.length) {
+        var scenes = arr.map(remapExtScene).filter(Boolean).map(normalizeScene)
+          .filter(function (sc) { return sc.narration || sc.action || sc.actionTh || sc.location || sc.locationTh; });
+        if (scenes.length) {
+          return { topic: (obj && !Array.isArray(obj)) ? str(obj.topic || obj.title || '') : '', scenes: scenes.slice(0, 20) };
+        }
+      }
+    }
+    throw new Error('ไม่พบข้อมูลสตอรี่บอร์ดในรูปแบบ JSON');
+  }
+
+  function copyExternalPrompt() {
+    if (!str(state.topic) && !hasRefs()) {
+      Swal.fire({ icon: 'warning', title: 'กรุณากรอกหัวข้อวิดีโอก่อน', text: 'หรือเพิ่มไฟล์/ลิงก์อ้างอิงให้ AI อ่าน', confirmButtonColor: '#8b5cf6' })
+        .then(function () { $('inTopic').focus(); });
+      return;
+    }
+    copyText(buildGeminiPrompt(true), 'คัดลอกคำสั่งแล้ว — นำไปวางใน AI ที่ต้องการได้เลย');
+    var note = $('extRefNote');
+    var tips = [];
+    if (refFiles.length) tips.push('📎 อย่าลืม<b>แนบไฟล์อ้างอิง</b>ไปกับข้อความด้วย: ' + refFiles.map(function (f) { return esc(f.name); }).join(', '));
+    if (state.refUrls.length) tips.push('🔗 คำสั่งมีลิงก์อ้างอิงอยู่แล้ว (AI บางตัวอาจเปิดลิงก์ไม่ได้ ถ้าไม่ได้ให้คัดลอกเนื้อหาไปวางแทน)');
+    if (hasCharImage()) tips.push('🖼️ แนบรูปตัวละครหลักไปด้วยก็ได้ เพื่อให้ AI เห็นหน้าตาตัวละคร');
+    note.innerHTML = tips.join('<br>');
+    note.classList.toggle('hidden', !tips.length);
+  }
+
+  function updateExtReplyInfo() {
+    var info = $('extReplyInfo');
+    var t = $('inExtReply').value;
+    if (!str(t)) { info.textContent = ''; info.className = 'text-xs text-slate-500'; return; }
+    try {
+      var r = parseStoryboardReply(t);
+      var noNarr = r.scenes.filter(function (sc) { return !sc.narration; }).length;
+      info.textContent = '✅ พบ ' + r.scenes.length + ' ฉาก' + (noNarr ? ' (ไม่มีบทพากย์ ' + noNarr + ' ฉาก)' : ' พร้อมบทพากย์ครบ');
+      info.className = 'text-xs ' + (noNarr ? 'text-amber-600' : 'text-emerald-600');
+    } catch (e) {
+      info.textContent = '⚠️ ยังอ่านไม่ได้ — ตรวจว่าวางคำตอบครบทั้งหมด';
+      info.className = 'text-xs text-amber-600';
+    }
+  }
+
+  function importExternalReply() {
+    var parsed;
+    try {
+      parsed = parseStoryboardReply($('inExtReply').value);
+    } catch (e) {
+      Swal.fire({
+        icon: 'error', title: 'อ่านคำตอบไม่ได้',
+        html: esc(e.message) + '<div class="text-left text-sm text-slate-600 mt-3">วิธีแก้:<ul class="list-disc ml-5 mt-1 space-y-1">' +
+          '<li>วางคำตอบให้ครบทั้งหมด (ถ้า AI ตอบยาวจนถูกตัด ให้พิมพ์ว่า “ต่อ” แล้วคัดลอกใหม่ทั้งหมด)</li>' +
+          '<li>พิมพ์บอก AI ว่า “ขอคำตอบเป็น JSON code block ตามรูปแบบเดิมเท่านั้น”</li>' +
+          '<li>ใน ChatGPT/Claude กดปุ่ม Copy ที่มุมกล่องโค้ด แล้วนำมาวาง</li></ul></div>',
+        confirmButtonColor: '#0ea5e9'
+      });
+      return;
+    }
+    var go = function () {
+      if (!str(state.topic) && parsed.topic) { state.topic = parsed.topic; $('inTopic').value = state.topic; }
+      applyScenes(parsed.scenes);
+      var noNarr = parsed.scenes.filter(function (sc) { return !sc.narration; }).length;
+      var n = Number(state.sceneCount) || 6;
+      var notes = [];
+      if (parsed.scenes.length !== n) notes.push('ได้ ' + parsed.scenes.length + ' ฉาก (ตั้งไว้ ' + n + ' ฉาก) — เพิ่ม/ลบฉากได้ในขั้นที่ 2');
+      if (noNarr) notes.push(noNarr + ' ฉากยังไม่มีบทพากย์ — พิมพ์เพิ่มได้ในขั้นที่ 2');
+      goStep(2);
+      Swal.fire({
+        icon: notes.length ? 'info' : 'success',
+        title: 'นำเข้าสตอรี่บอร์ดแล้ว ' + parsed.scenes.length + ' ฉาก',
+        html: 'ตรวจทานและแก้ไขได้ทุกช่อง แล้วคัดลอกคำสั่งไปสร้างรูป/วิดีโอใน Google Flow ได้เลย' + (notes.length ? '<div class="text-sm text-amber-600 mt-2">' + notes.map(esc).join('<br>') + '</div>' : ''),
+        confirmButtonColor: '#0ea5e9'
+      });
+    };
+    if (state.scenes.length) {
+      Swal.fire({
+        icon: 'question', title: 'แทนที่สตอรี่บอร์ดเดิม?', text: 'สตอรี่บอร์ดเดิม ' + state.scenes.length + ' ฉากจะถูกแทนที่ด้วยคำตอบที่วาง',
+        showCancelButton: true, confirmButtonText: 'นำเข้า', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#10b981'
+      }).then(function (r) { if (r.isConfirmed) go(); });
+    } else {
+      go();
+    }
+  }
+
+  function bindExternalAi() {
+    $('btnCopyExtPrompt').addEventListener('click', copyExternalPrompt);
+    $('btnImportExt').addEventListener('click', importExternalReply);
+    $('btnClearExt').addEventListener('click', function () { $('inExtReply').value = ''; updateExtReplyInfo(); });
+    $('inExtReply').addEventListener('input', debounce(updateExtReplyInfo, 300));
+  }
+
 
   function applyScenes(scenes) {
     Object.keys(media).forEach(revokeMedia);
