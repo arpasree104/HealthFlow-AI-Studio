@@ -73,6 +73,7 @@
     </div>
     <div class="flex flex-wrap items-center gap-2">
       <button id="btnLoadSample" class="btn-mint text-sm">✨ โหลดตัวอย่างงานสาธารณสุข</button>
+      <button id="btnClearData" class="btn-red text-sm" title="ล้างข้อมูลเพื่อเริ่มงานใหม่">🗑️ ล้างข้อมูล</button>
       <button id="btnApiKey" class="btn-ghost text-sm">
         <span id="apiDot" class="dot dot-yellow"></span>
         <span>ตั้งค่า Gemini API Key</span>
@@ -1981,6 +1982,97 @@
     saveState();
   }
 
+  /* =========================================================
+   * Clear data (start a new project)
+   * ========================================================= */
+  function openClearData() {
+    var row = function (id, label, sub, checked) {
+      return '<label class="flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50/60 p-3 cursor-pointer hover:bg-slate-50">' +
+        '<input type="checkbox" id="' + id + '" class="w-5 h-5 mt-0.5 accent-rose-500"' + (checked ? ' checked' : '') + '>' +
+        '<span><span class="font-medium text-slate-700">' + label + '</span><br><span class="text-xs text-slate-500">' + sub + '</span></span></label>';
+    };
+    var nFiles = refFiles.length, nUrls = state.refUrls.length;
+    var nMedia = Object.keys(media).filter(function (k) { return media[k] && (media[k].videoUrl || media[k].audioUrl); }).length;
+    Swal.fire({
+      icon: 'warning',
+      title: '🗑️ ล้างข้อมูล',
+      html: '<div class="text-left space-y-2 text-sm">' +
+        '<p class="text-slate-500 mb-2">เลือกสิ่งที่ต้องการล้าง (ย้อนกลับไม่ได้)</p>' +
+        row('clrStory', '📝 หัวข้อและสตอรี่บอร์ด', 'หัวข้อ กลุ่มเป้าหมาย ประเด็น ทุกฉาก บทพากย์ และสถานะการสร้าง (' + state.scenes.length + ' ฉาก)', true) +
+        row('clrRefs', '📚 ไฟล์และลิงก์อ้างอิง', nFiles + ' ไฟล์ · ' + nUrls + ' ลิงก์ · ข้อความที่วางจาก AI ตัวอื่น', true) +
+        row('clrMedia', '🎬 ไฟล์วิดีโอและเสียงในขั้นที่ 4', nMedia + ' ฉากที่มีไฟล์ (รวมเสียงที่สร้างด้วย AI)', true) +
+        row('clrChar', '🧑‍⚕️ ตัวละครหลัก', 'รูปตัวละครและลักษณะที่กรอกไว้ (กลับเป็นค่าเริ่มต้น)', false) +
+        row('clrKey', '🔑 Gemini API Key', 'ลบคีย์ออกจากเบราว์เซอร์นี้ (เช่น ใช้เครื่องร่วมกับผู้อื่น)', false) +
+        '<p class="text-xs text-slate-400 pt-1">การตั้งค่าที่ยังคงไว้: สไตล์ภาพ ภาษาของคำสั่ง และเสียงพากย์ที่เลือก</p>' +
+        '</div>',
+      showCancelButton: true,
+      confirmButtonText: 'ล้างข้อมูลที่เลือก',
+      cancelButtonText: 'ยกเลิก',
+      confirmButtonColor: '#f43f5e',
+      focusCancel: true,
+      preConfirm: function () {
+        var o = {
+          story: document.getElementById('clrStory').checked,
+          refs: document.getElementById('clrRefs').checked,
+          media: document.getElementById('clrMedia').checked,
+          chr: document.getElementById('clrChar').checked,
+          key: document.getElementById('clrKey').checked
+        };
+        if (!o.story && !o.refs && !o.media && !o.chr && !o.key) {
+          Swal.showValidationMessage('กรุณาเลือกอย่างน้อย 1 รายการ');
+          return false;
+        }
+        return o;
+      }
+    }).then(function (r) {
+      if (r.isConfirmed && r.value) clearData(r.value);
+    });
+  }
+
+  function clearData(o) {
+    if (player.running) stopPlayback();
+    stopSpeaking();
+    var d = defaultState();
+    // story also removes the scenes, so their media must go too
+    if (o.media || o.story) {
+      Object.keys(media).forEach(revokeMedia);
+      media = {};
+    }
+    if (o.story) {
+      state.topic = d.topic;
+      state.audience = d.audience;
+      state.audienceCustom = d.audienceCustom;
+      state.sceneCount = d.sceneCount;
+      state.points = d.points.slice();
+      state.scenes = [];
+    }
+    if (o.refs) {
+      refFiles = [];
+      state.refUrls = [];
+      $('inExtReply').value = '';
+      updateExtReplyInfo();
+      var note = $('extRefNote'); note.innerHTML = ''; note.classList.add('hidden');
+    }
+    if (o.chr) {
+      ['charEnabled', 'charRole', 'charLook', 'charOutfit', 'charRoleTh', 'charLookTh', 'charOutfitTh', 'charImage'].forEach(function (k) { state[k] = d[k]; });
+    }
+    if (o.key) lsDel(LS_KEY);
+    saveState();
+    syncStep1FromState();
+    updateKeyStatus();
+    if (currentStep !== 1 && o.story) goStep(1);
+    else if (currentStep === 2) renderScenes();
+    else if (currentStep === 3) { renderNarrations(); renderAiTtsBox(); }
+    else if (currentStep === 4) { renderUploads(); drawIdle(); }
+    var done = [];
+    if (o.story) done.push('สตอรี่บอร์ด');
+    if (o.refs) done.push('ไฟล์อ้างอิง');
+    if (o.media || o.story) done.push('ไฟล์วิดีโอ/เสียง');
+    if (o.chr) done.push('ตัวละคร');
+    if (o.key) done.push('API Key');
+    toast('success', 'ล้างแล้ว: ' + done.join(', '));
+  }
+
   function loadSample() {
     var go = function () {
       var d = sampleData();
@@ -3407,6 +3499,7 @@
 
     $('btnApiKey').addEventListener('click', openKeyModal);
     $('btnLoadSample').addEventListener('click', loadSample);
+    $('btnClearData').addEventListener('click', openClearData);
     $('stepper').addEventListener('click', function (e) {
       var b = e.target.closest('[data-step]'); if (b) goStep(b.getAttribute('data-step'));
     });
