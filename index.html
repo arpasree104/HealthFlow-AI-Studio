@@ -114,17 +114,29 @@
       </div>
       <div class="grid md:grid-cols-2 gap-4">
         <div class="md:col-span-2">
-          <label class="label" for="inTopic">หัวข้อวิดีโอ (Topic) <span class="text-rose-500">*</span></label>
+          <label class="label" for="inTopic">หัวข้อวิดีโอ (Topic) <span class="text-rose-500">*</span> <span class="text-xs font-normal text-slate-400">(ถ้าแนบไฟล์/ลิงก์ เว้นว่างได้ ให้ AI ตั้งชื่อให้)</span></label>
           <input id="inTopic" class="input text-lg" placeholder="เช่น การป้องกันไข้เลือดออกในชุมชน, ลดหวาน มัน เค็ม ห่างไกล NCDs">
         </div>
         <div>
           <label class="label" for="inAudience">กลุ่มเป้าหมาย</label>
           <select id="inAudience" class="input">
-            <option value="staff">เจ้าหน้าที่สาธารณสุข / อสม.</option>
-            <option value="public">ประชาชนทั่วไป</option>
-            <option value="elderly">ผู้สูงอายุ</option>
-            <option value="students">เด็กนักเรียน</option>
+            <optgroup label="ชุมชน / ประชาชน">
+              <option value="staff">เจ้าหน้าที่สาธารณสุข / อสม.</option>
+              <option value="public">ประชาชนทั่วไป</option>
+              <option value="elderly">ผู้สูงอายุ</option>
+              <option value="students">เด็กนักเรียน</option>
+            </optgroup>
+            <optgroup label="บุคลากรทางการแพทย์">
+              <option value="nurses">พยาบาล</option>
+              <option value="pharmacists">เภสัชกร</option>
+              <option value="doctors">แพทย์</option>
+              <option value="medstudents">นักศึกษาแพทย์</option>
+              <option value="nursestudents">นักศึกษาพยาบาล</option>
+              <option value="hcstaff">บุคลากรโรงพยาบาล (สหวิชาชีพ)</option>
+            </optgroup>
+            <option value="custom">✏️ กำหนดเอง...</option>
           </select>
+          <input id="inAudienceCustom" class="input mt-2 hidden" placeholder="พิมพ์กลุ่มเป้าหมาย เช่น พยาบาลจบใหม่, นักเทคนิคการแพทย์, ผู้ดูแลผู้ป่วยติดเตียง">
         </div>
         <div>
           <span class="label">จำนวนฉาก</span>
@@ -143,6 +155,36 @@
           </div>
         </div>
       </div>
+    </div>
+
+    <div class="card">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">📚</span>
+          <h3 class="font-kanit text-lg font-semibold text-slate-800">แหล่งข้อมูลอ้างอิงให้ AI อ่าน <span class="text-sm font-normal text-slate-400">(ไม่บังคับ)</span></h3>
+        </div>
+        <span id="refSummary" class="pill bg-slate-100 text-slate-500">ยังไม่มีไฟล์หรือลิงก์</span>
+      </div>
+      <p class="text-sm text-slate-500 mb-4">อัปโหลดเอกสาร/รูป หรือวางลิงก์เว็บไซต์ แล้ว AI จะอ่านเนื้อหาและสร้างสตอรี่บอร์ดตามข้อมูลนั้น เช่น แนวทางเวชปฏิบัติ สไลด์บรรยาย โปสเตอร์ คู่มือ <b>(ต้องใส่ Gemini API Key)</b></p>
+      <div class="grid md:grid-cols-2 gap-4">
+        <div>
+          <label id="refDrop" class="flex flex-col items-center justify-center text-center rounded-2xl border-2 border-dashed border-emerald-200 bg-emerald-50/40 hover:bg-emerald-50 cursor-pointer transition p-5 min-h-[140px]">
+            <span class="text-3xl mb-1">📎</span>
+            <span class="text-sm text-slate-600 font-medium">คลิกหรือลากไฟล์มาวาง (เลือกได้หลายไฟล์)</span>
+            <span class="text-xs text-slate-400 mt-1">PDF · รูปภาพ · Word (.docx) · PowerPoint (.pptx) · Excel (.xlsx) · .txt .md .csv .html</span>
+            <input id="inRefFiles" type="file" multiple class="hidden" accept=".pdf,image/*,.docx,.pptx,.xlsx,.txt,.md,.csv,.html,.htm,.json,text/plain,application/pdf">
+          </label>
+        </div>
+        <div>
+          <span class="label">🔗 ลิงก์เว็บไซต์ที่ต้องการให้ AI อ่าน</span>
+          <div class="flex gap-2">
+            <input id="inRefUrl" class="input" placeholder="https://... (กด Enter เพื่อเพิ่ม)">
+            <button type="button" id="btnAddRefUrl" class="btn-mint shrink-0">➕ เพิ่ม</button>
+          </div>
+          <p class="text-xs text-slate-400 mt-1">ใช้ได้กับหน้าเว็บสาธารณะ (ไม่ต้องล็อกอิน) สูงสุด 20 ลิงก์ · วางหลายลิงก์พร้อมกันได้</p>
+        </div>
+      </div>
+      <div id="refList" class="mt-4 flex flex-wrap gap-2"></div>
     </div>
 
     <div class="card">
@@ -410,8 +452,21 @@
     staff:    { thN: 'เจ้าหน้าที่สาธารณสุขและ อสม.', th: 'เจ้าหน้าที่สาธารณสุข / อสม.', en: 'Thai public health workers and village health volunteers' },
     public:   { thN: 'ชาวบ้านและครอบครัวชาวไทย', th: 'ประชาชนทั่วไป', en: 'Thai villagers and families' },
     elderly:  { thN: 'ผู้สูงอายุชาวไทย', th: 'ผู้สูงอายุ', en: 'Thai elderly people' },
-    students: { thN: 'เด็กนักเรียนไทยในชุดนักเรียน', th: 'เด็กนักเรียน', en: 'Thai school children in school uniforms' }
+    students: { thN: 'เด็กนักเรียนไทยในชุดนักเรียน', th: 'เด็กนักเรียน', en: 'Thai school children in school uniforms' },
+    nurses:   { thN: 'พยาบาลไทยในชุดพยาบาล', th: 'พยาบาล', en: 'Thai nurses in nurse uniforms', pro: true },
+    pharmacists: { thN: 'เภสัชกรไทยในเสื้อกาวน์', th: 'เภสัชกร', en: 'Thai pharmacists in white coats', pro: true },
+    doctors:  { thN: 'แพทย์ไทยในเสื้อกาวน์', th: 'แพทย์', en: 'Thai doctors in white coats', pro: true },
+    medstudents: { thN: 'นักศึกษาแพทย์ไทยในเสื้อกาวน์สั้น', th: 'นักศึกษาแพทย์', en: 'Thai medical students in short white coats', pro: true },
+    nursestudents: { thN: 'นักศึกษาพยาบาลไทยในชุดนักศึกษาพยาบาล', th: 'นักศึกษาพยาบาล', en: 'Thai nursing students in student nurse uniforms', pro: true },
+    hcstaff:  { thN: 'บุคลากรโรงพยาบาลสหวิชาชีพ', th: 'บุคลากรโรงพยาบาล (สหวิชาชีพ)', en: 'Thai multidisciplinary hospital staff', pro: true }
   };
+  function getAudience() {
+    if (state.audience === 'custom') {
+      var c = str(state.audienceCustom) || 'บุคลากรทางการแพทย์';
+      return { thN: c, th: c, en: 'Thai healthcare professionals and learners', pro: true };
+    }
+    return AUDIENCES[state.audience] || AUDIENCES.staff;
+  }
 
   var STYLES = {
     pixar: {
@@ -535,6 +590,8 @@
     return {
       topic: '',
       audience: 'staff',
+      audienceCustom: '',
+      refUrls: [],
       sceneCount: 6,
       points: ['', '', ''],
       style: 'pixar',
@@ -569,7 +626,9 @@
       if (!Array.isArray(d.points)) d.points = ['', '', ''];
       while (d.points.length < 3) d.points.push('');
       if (!STYLES[d.style]) d.style = 'pixar';
-      if (!AUDIENCES[d.audience]) d.audience = 'staff';
+      if (!AUDIENCES[d.audience] && d.audience !== 'custom') d.audience = 'staff';
+      d.audienceCustom = typeof d.audienceCustom === 'string' ? d.audienceCustom : '';
+      d.refUrls = Array.isArray(d.refUrls) ? d.refUrls.filter(function (u) { return typeof u === 'string' && /^https?:\/\//i.test(u); }).slice(0, 20) : [];
       if (d.promptLang !== 'th' && d.promptLang !== 'en') d.promptLang = 'en';
       if (d.ttsGender !== 'male') d.ttsGender = 'female';
       d.ttsVoice = typeof d.ttsVoice === 'string' ? d.ttsVoice : '';
@@ -638,6 +697,7 @@
       ? '🟢 เชื่อมต่อ Gemini แล้ว — AI จะคิดสตอรี่บอร์ดและคำสั่งตามหัวข้อของคุณ'
       : '🟡 ยังไม่ได้ใส่ API Key — ระบบจะใช้ Smart Template สร้างสตอรี่บอร์ดให้อัตโนมัติ';
     if (currentStep === 3) renderAiTtsBox();
+    if ($('refList')) renderRefs();
   }
   function openKeyModal() {
     var has = !!getKey();
@@ -777,7 +837,7 @@
 
   function makeTemplateScenes() {
     var topic = str(state.topic) || 'การดูแลสุขภาพในชุมชน';
-    var aud = AUDIENCES[state.audience] || AUDIENCES.staff;
+    var aud = getAudience();
     var dp = defaultPoints();
     var pts = [0, 1, 2].map(function (i) { return str(state.points[i]) || dp[i]; });
     var n = Number(state.sceneCount) || 6;
@@ -909,6 +969,8 @@
     return {
       topic: 'ระบบเว็บแอปฟรีเพื่องานสาธารณสุข',
       audience: 'staff',
+      audienceCustom: '',
+      refUrls: [],
       sceneCount: 6,
       points: ['ลดงานเอกสารด้วยเว็บแอปที่สร้างเองได้ฟรี', 'อสม. บันทึกข้อมูลผ่านมือถือแบบเรียลไทม์', 'แดชบอร์ดช่วยวางแผนดูแลกลุ่มเสี่ยง'],
       style: 'pixar',
@@ -988,7 +1050,7 @@
    * Gemini
    * ========================================================= */
   function buildGeminiPrompt() {
-    var aud = AUDIENCES[state.audience] || AUDIENCES.staff;
+    var aud = getAudience();
     var st = STYLES[state.style] || STYLES.pixar;
     var n = Number(state.sceneCount) || 6;
     var pts = state.points.map(str).filter(Boolean);
@@ -996,7 +1058,7 @@
       'You are an expert Thai public health communication scriptwriter and a Google Flow (Imagen / Veo) prompt engineer.',
       'Create a storyboard for a short educational cartoon video.',
       '',
-      'Topic (Thai): ' + state.topic,
+      'Topic (Thai): ' + (str(state.topic) || '(not given — decide a short, clear Thai title from the reference materials)'),
       'Target audience: ' + aud.th + ' (' + aud.en + ')',
       'Number of scenes: exactly ' + n,
       'Key points: ' + (pts.length ? pts.join(' | ') : 'Please decide 3 important, medically accurate key points by yourself.'),
@@ -1004,14 +1066,19 @@
       'Main character: ' + (state.charEnabled ? charDesc('en') + (hasCharImage() ? ' (a reference image of this character is attached)' : '') + ' (described separately, do NOT re-describe their appearance in each scene)' : 'none — use generic Thai people'),
       '',
       'Story arc: hook / problem -> key points -> call to action. Health information must be accurate and follow Thai Ministry of Public Health guidance.',
+      (hasRefs()
+        ? 'REFERENCE MATERIALS: ' + refFiles.length + ' attached file(s)' + (state.refUrls.length ? ' and these URLs: ' + state.refUrls.join(' , ') : '') + '. Read them carefully and base the storyboard content, key points and narration primarily on them. Do not invent facts that contradict them. If materials are long, pick the most important messages for the audience.'
+        : ''),
       '',
-      'Return ONLY a JSON object with this exact shape:',
-      '{"scenes":[{"title":"Thai scene title (short)","keyword":"Thai keyword 2-4 words","location":"English: location / background description","location_th":"same as location, written in Thai","action":"English: what is visible and happening in the image","action_th":"same as action, written in Thai","camera":"English: shot size and angle","camera_th":"same as camera, written in Thai","hasCharacter":true,"motion":"English: image-to-video motion description, natural and gentle","motion_th":"same as motion, written in Thai","narration":"Thai voice-over, polite friendly tone, 90-130 Thai characters so it can be spoken in 8-10 seconds"}]}',
+      'Return ONLY a JSON object (no markdown, no explanation) with this exact shape:',
+      '{"topic":"short Thai title of the video","scenes":[{"title":"Thai scene title (short)","keyword":"Thai keyword 2-4 words","location":"English: location / background description","location_th":"same as location, written in Thai","action":"English: what is visible and happening in the image","action_th":"same as action, written in Thai","camera":"English: shot size and angle","camera_th":"same as camera, written in Thai","hasCharacter":true,"motion":"English: image-to-video motion description, natural and gentle","motion_th":"same as motion, written in Thai","narration":"Thai voice-over, polite friendly tone, 90-130 Thai characters so it can be spoken in 8-10 seconds"}]}',
       '',
       'Rules:',
       '- location, action, camera, motion MUST be in English; location_th, action_th, camera_th, motion_th are the same content in natural Thai. title, keyword, narration MUST be in Thai.',
       '- Images must not contain any written text, signs with letters, or numbers.',
-      '- Use Thai cultural context (rural health center / รพ.สต., village, อสม. volunteers) when relevant.',
+      (aud.pro
+        ? '- The audience are healthcare professionals / students: use clinically accurate, professional content and realistic Thai hospital / ward / clinic / classroom settings.'
+        : '- Use Thai cultural context (rural health center / รพ.สต., village, อสม. volunteers) when relevant.'),
       '- hasCharacter is true only when the main character appears in the scene.',
       '- Exactly ' + n + ' scenes.'
     ];
@@ -1029,6 +1096,14 @@
     return t;
   }
 
+  function parseJsonLoose(text) {
+    var t = stripFences(text);
+    try { return JSON.parse(t); } catch (e) { /* try to cut to the outer braces */ }
+    var a = t.indexOf('{'), b = t.lastIndexOf('}');
+    if (a >= 0 && b > a) return JSON.parse(t.slice(a, b + 1));
+    throw new Error('อ่านคำตอบจาก AI ไม่ได้');
+  }
+
   function imagePart() {
     var m = /^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i.exec(state.charImage || '');
     return m ? { inline_data: { mime_type: m[1], data: m[2] } } : null;
@@ -1036,17 +1111,28 @@
   function geminiParts(text) {
     var parts = [{ text: text }];
     var img = state.charEnabled ? imagePart() : null;
-    if (img) parts.push(img);
+    if (img) parts.push({ text: '[Main character reference image]' }, img);
+    refFiles.forEach(function (f) {
+      if (f.kind === 'inline') {
+        parts.push({ text: '[Reference file: ' + f.name + ']' });
+        parts.push({ inline_data: { mime_type: f.mime, data: f.data } });
+      } else if (f.kind === 'text') {
+        parts.push({ text: '=== Reference file: ' + f.name + ' ===\n' + f.text });
+      }
+    });
     return parts;
   }
 
-  function callGemini(key) {
+  function callGemini(key, noUrlTool) {
     var ctrl = ('AbortController' in window) ? new AbortController() : null;
-    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 90000);
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, hasRefs() ? 240000 : 90000);
+    var useUrlTool = state.refUrls.length > 0 && !noUrlTool;
     var body = {
       contents: [{ role: 'user', parts: geminiParts(buildGeminiPrompt()) }],
-      generationConfig: { responseMimeType: 'application/json', temperature: 0.8 }
+      // JSON mode cannot be combined with tools, so with URLs we rely on the prompt + tolerant parsing
+      generationConfig: useUrlTool ? { temperature: 0.7 } : { responseMimeType: 'application/json', temperature: 0.8 }
     };
+    if (useUrlTool) body.tools = [{ url_context: {} }];
     return fetch(GEMINI_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
@@ -1057,7 +1143,8 @@
         return res.text().then(function (t) {
           var msg = 'HTTP ' + res.status;
           try { var j = JSON.parse(t); if (j && j.error && j.error.message) msg += ': ' + j.error.message; } catch (e) { msg += ': ' + t.slice(0, 160); }
-          throw new Error(msg);
+          var er = new Error(msg); er.status = res.status;
+          throw er;
         });
       }
       return res.json();
@@ -1066,12 +1153,18 @@
       var parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
       var text = parts.map(function (p) { return p.text || ''; }).join('');
       if (!text) throw new Error('AI ไม่ได้ส่งข้อมูลกลับมา');
-      var obj = JSON.parse(stripFences(text));
+      var obj = parseJsonLoose(text);
       var arr = Array.isArray(obj) ? obj : (obj.scenes || obj.storyboard || []);
       if (!Array.isArray(arr) || !arr.length) throw new Error('รูปแบบข้อมูลจาก AI ไม่ถูกต้อง');
-      return arr.slice(0, 12).map(function (o) { return normalizeScene(o); });
+      var scenes = arr.slice(0, 12).map(function (o) { return normalizeScene(o); });
+      scenes.aiTopic = (!Array.isArray(obj) && obj) ? str(obj.topic) : '';
+      return scenes;
     }, function (err) {
       clearTimeout(timer);
+      throw err;
+    }).catch(function (err) {
+      // model rejected the URL tool -> retry once with the URLs only in the prompt text
+      if (useUrlTool && err && err.status === 400) return callGemini(key, true);
       throw err;
     });
   }
@@ -1094,6 +1187,8 @@
   function syncStep1FromState() {
     $('inTopic').value = state.topic;
     $('inAudience').value = state.audience;
+    $('inAudienceCustom').value = state.audienceCustom || '';
+    $('inAudienceCustom').classList.toggle('hidden', state.audience !== 'custom');
     Array.prototype.forEach.call(document.querySelectorAll('.count-pill'), function (b) {
       b.classList.toggle('active', Number(b.getAttribute('data-count')) === Number(state.sceneCount));
     });
@@ -1102,6 +1197,7 @@
     });
     $('inCharEnabled').checked = !!state.charEnabled;
     syncCharFields();
+    renderRefs();
     $('charFields').classList.toggle('opacity-50', !state.charEnabled);
     renderCharImage();
     syncLangUI();
@@ -1142,6 +1238,239 @@
     syncLangUI();
     if (currentStep === 2) renderScenes();
     toast('success', lang === 'th' ? 'ใช้คำสั่งภาษาไทยแล้ว' : 'Prompts switched to English');
+  }
+
+  /* ---------- Reference materials (files + URLs) ---------- */
+  var refFiles = []; // { id, name, size, kind:'inline'|'text', mime, data | text }
+  var refBusy = false;
+  var REF_MAX_FILE = 20 * 1024 * 1024;   // per file
+  var REF_MAX_INLINE = 18 * 1024 * 1024; // total inline payload (Gemini request limit ~20 MB)
+  var REF_MAX_TEXT = 300000;             // total extracted characters
+
+  function hasRefs() { return refFiles.length > 0 || state.refUrls.length > 0; }
+  function fmtSize(b) { return b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
+
+  function renderRefs() {
+    var list = $('refList');
+    var icon = function (f) {
+      if (/pdf/.test(f.mime)) return '📕';
+      if (/^image\//.test(f.mime)) return '🖼️';
+      if (/\.docx$/i.test(f.name)) return '📘';
+      if (/\.pptx$/i.test(f.name)) return '📙';
+      if (/\.xlsx$/i.test(f.name)) return '📗';
+      return '📄';
+    };
+    var html = refFiles.map(function (f) {
+      return '<span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-100 pl-3 pr-1 py-1 text-sm max-w-full">' +
+        icon(f) + ' <span class="truncate max-w-[14rem]" title="' + esc(f.name) + '">' + esc(f.name) + '</span>' +
+        '<span class="text-xs text-slate-400">' + (f.kind === 'text' ? (f.text.length.toLocaleString() + ' ตัวอักษร') : fmtSize(f.size)) + '</span>' +
+        '<button type="button" class="w-6 h-6 rounded-full hover:bg-rose-100 text-rose-500" data-ref-file="' + f.id + '" title="ลบ">✕</button></span>';
+    }).join('') + state.refUrls.map(function (u, i) {
+      return '<span class="inline-flex items-center gap-1.5 rounded-full bg-sky-50 border border-sky-100 pl-3 pr-1 py-1 text-sm max-w-full">🔗 ' +
+        '<a href="' + esc(u) + '" target="_blank" rel="noopener" class="truncate max-w-[18rem] text-sky-700 hover:underline" title="' + esc(u) + '">' + esc(u.replace(/^https?:\/\//, '')) + '</a>' +
+        '<button type="button" class="w-6 h-6 rounded-full hover:bg-rose-100 text-rose-500" data-ref-url="' + i + '" title="ลบ">✕</button></span>';
+    }).join('');
+    if (refFiles.length || state.refUrls.length) {
+      html += '<button type="button" id="btnClearRefs" class="text-xs text-rose-500 hover:underline px-2">ล้างทั้งหมด</button>';
+    }
+    list.innerHTML = html;
+    var sum = $('refSummary');
+    if (hasRefs()) {
+      sum.className = 'pill bg-emerald-100 text-emerald-700';
+      sum.textContent = '📎 ' + refFiles.length + ' ไฟล์ · 🔗 ' + state.refUrls.length + ' ลิงก์' + (getKey() ? '' : ' · ต้องใส่ API Key');
+    } else {
+      sum.className = 'pill bg-slate-100 text-slate-500';
+      sum.textContent = 'ยังไม่มีไฟล์หรือลิงก์';
+    }
+  }
+
+  function readAsDataUrl(file) {
+    return new Promise(function (resolve, reject) {
+      var r = new FileReader();
+      r.onload = function () { resolve(String(r.result)); };
+      r.onerror = function () { reject(new Error('อ่านไฟล์ไม่ได้')); };
+      r.readAsDataURL(file);
+    });
+  }
+  function readAsArrayBuffer(file) {
+    if (file.arrayBuffer) return file.arrayBuffer();
+    return new Promise(function (resolve, reject) {
+      var r = new FileReader();
+      r.onload = function () { resolve(r.result); };
+      r.onerror = function () { reject(new Error('อ่านไฟล์ไม่ได้')); };
+      r.readAsArrayBuffer(file);
+    });
+  }
+  function readAsTextFile(file) {
+    if (file.text) return file.text();
+    return new Promise(function (resolve, reject) {
+      var r = new FileReader();
+      r.onload = function () { resolve(String(r.result)); };
+      r.onerror = function () { reject(new Error('อ่านไฟล์ไม่ได้')); };
+      r.readAsText(file);
+    });
+  }
+
+  // Minimal ZIP reader for Office files (.docx / .pptx / .xlsx) using the browser's DecompressionStream
+  function unzipTexts(buf, wanted) {
+    var dv = new DataView(buf), eocd = -1;
+    for (var i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) {
+      if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) return Promise.reject(new Error('ไฟล์เสียหายหรือไม่ใช่ไฟล์ .docx/.pptx/.xlsx'));
+    var count = dv.getUint16(eocd + 10, true), p = dv.getUint32(eocd + 16, true);
+    var dec = new TextDecoder('utf-8'), jobs = [];
+    for (var k = 0; k < count; k++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) break;
+      var method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+      var nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
+      var lho = dv.getUint32(p + 42, true);
+      var name = dec.decode(new Uint8Array(buf, p + 46, nlen));
+      p += 46 + nlen + xlen + clen;
+      if (!wanted(name)) continue;
+      var start = lho + 30 + dv.getUint16(lho + 26, true) + dv.getUint16(lho + 28, true);
+      var data = new Uint8Array(buf, start, csize);
+      jobs.push((function (nm, md, dt) {
+        if (md === 0) return Promise.resolve({ name: nm, text: dec.decode(dt) });
+        if (md !== 8 || typeof DecompressionStream === 'undefined') return Promise.resolve(null);
+        var stream = new Blob([dt]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+        return new Response(stream).arrayBuffer().then(function (ab) { return { name: nm, text: dec.decode(ab) }; });
+      })(name, method, data));
+    }
+    return Promise.all(jobs).then(function (r) { return r.filter(Boolean); });
+  }
+  function xmlToText(xml, paraTag) {
+    return xml
+      .replace(new RegExp('</' + paraTag + '>', 'g'), '\n')
+      .replace(/<w:tab\/>|<a:tab\/>/g, ' ')
+      .replace(/<w:br\/>|<a:br\/>/g, '\n')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+      .replace(/&#(\d+);/g, function (m, d) { return String.fromCharCode(Number(d)); })
+      .replace(/&amp;/g, '&')
+      .replace(/\n{3,}/g, '\n\n').trim();
+  }
+  function extractOffice(file) {
+    var ext = (/\.(docx|pptx|xlsx)$/i.exec(file.name) || ['', ''])[1].toLowerCase();
+    var wanted = ext === 'docx' ? function (n) { return n === 'word/document.xml'; }
+      : ext === 'pptx' ? function (n) { return /^ppt\/(slides\/slide|notesSlides\/notesSlide)\d+\.xml$/.test(n); }
+      : function (n) { return n === 'xl/sharedStrings.xml'; };
+    return readAsArrayBuffer(file).then(function (buf) { return unzipTexts(buf, wanted); }).then(function (entries) {
+      var num = function (n) { var m = /(\d+)\.xml$/.exec(n); return m ? Number(m[1]) : 0; };
+      var isNote = function (n) { return n.indexOf('notes') >= 0 ? 1 : 0; };
+      entries.sort(function (a, b) { return (isNote(a.name) - isNote(b.name)) || (num(a.name) - num(b.name)); });
+      var text = entries.map(function (e) {
+        if (ext === 'docx') return xmlToText(e.text, 'w:p');
+        if (ext === 'pptx') return (isNote(e.name) ? '[Speaker notes ' : '[Slide ') + num(e.name) + ']\n' + xmlToText(e.text, 'a:p');
+        return xmlToText(e.text, 'si');
+      }).join('\n\n').trim();
+      if (!text) throw new Error('ไม่พบข้อความในไฟล์');
+      return text;
+    });
+  }
+
+  function addRefFiles(fileList) {
+    var files = Array.prototype.slice.call(fileList || []);
+    if (!files.length) return Promise.resolve();
+    refBusy = true;
+    var added = 0, errs = [];
+    var inlineTotal = refFiles.reduce(function (a, f) { return a + (f.kind === 'inline' ? f.size : 0); }, 0);
+    var textTotal = refFiles.reduce(function (a, f) { return a + (f.kind === 'text' ? f.text.length : 0); }, 0);
+    var chain = Promise.resolve();
+    files.forEach(function (file) {
+      chain = chain.then(function () {
+        var name = file.name || 'file', type = (file.type || '').toLowerCase();
+        if (refFiles.some(function (f) { return f.name === name && f.size === file.size; })) return;
+        if (file.size > REF_MAX_FILE) { errs.push(name + ': ใหญ่เกิน 20 MB'); return; }
+        var isPdf = type === 'application/pdf' || /\.pdf$/i.test(name);
+        var isImg = /^image\//.test(type);
+        var isOffice = /\.(docx|pptx|xlsx)$/i.test(name);
+        var isText = /^text\//.test(type) || /\.(txt|md|csv|html?|json)$/i.test(name) || type === 'application/json';
+        if (isPdf || isImg) {
+          if (inlineTotal + file.size > REF_MAX_INLINE) { errs.push(name + ': ขนาดไฟล์ PDF/รูปรวมเกิน 18 MB'); return; }
+          return readAsDataUrl(file).then(function (du) {
+            var comma = du.indexOf(',');
+            var mime = isPdf ? 'application/pdf' : (type || 'image/jpeg');
+            refFiles.push({ id: uid(), name: name, size: file.size, kind: 'inline', mime: mime, data: du.slice(comma + 1) });
+            inlineTotal += file.size; added++;
+          });
+        }
+        if (isOffice || isText) {
+          var getText = isOffice ? extractOffice(file) : readAsTextFile(file);
+          return getText.then(function (t) {
+            t = String(t || '').trim();
+            if (/\.html?$/i.test(name) || type === 'text/html') {
+              t = t.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s{2,}/g, ' ').trim();
+            }
+            if (!t) { errs.push(name + ': ไม่พบข้อความ'); return; }
+            var room = REF_MAX_TEXT - textTotal;
+            if (room <= 500) { errs.push(name + ': ข้อความรวมยาวเกินไป'); return; }
+            if (t.length > room) t = t.slice(0, room) + '\n...(ตัดส่วนที่เหลือ)';
+            refFiles.push({ id: uid(), name: name, size: file.size, kind: 'text', mime: 'text/plain', text: t });
+            textTotal += t.length; added++;
+          });
+        }
+        errs.push(name + ': ยังไม่รองรับไฟล์ชนิดนี้ (ลองบันทึกเป็น PDF)');
+      }).catch(function (e) { errs.push((file.name || 'file') + ': ' + (e && e.message ? e.message : e)); });
+    });
+    return chain.then(function () {
+      refBusy = false;
+      renderRefs();
+      if (errs.length) {
+        Swal.fire({ icon: added ? 'warning' : 'error', title: 'เพิ่มไฟล์ได้ ' + added + ' ไฟล์', html: '<div class="text-left text-sm text-rose-500">' + errs.map(esc).join('<br>') + '</div>', confirmButtonColor: '#0ea5e9' });
+      } else if (added) {
+        toast('success', 'เพิ่มไฟล์อ้างอิง ' + added + ' ไฟล์' + (getKey() ? '' : ' — อย่าลืมใส่ API Key'));
+      }
+    });
+  }
+
+  function addRefUrls(raw) {
+    var found = String(raw || '').match(/https?:\/\/[^\s<>"']+/gi) || [];
+    if (!found.length) { toast('warning', 'กรุณาวางลิงก์ที่ขึ้นต้นด้วย http:// หรือ https://'); return false; }
+    var added = 0;
+    found.forEach(function (u) {
+      u = u.replace(/[),.;]+$/, '');
+      if (state.refUrls.indexOf(u) >= 0 || state.refUrls.length >= 20) return;
+      state.refUrls.push(u); added++;
+    });
+    saveState(); renderRefs();
+    if (added) toast('success', 'เพิ่มลิงก์ ' + added + ' ลิงก์');
+    else toast('info', state.refUrls.length >= 20 ? 'เพิ่มได้สูงสุด 20 ลิงก์' : 'มีลิงก์นี้อยู่แล้ว');
+    return true;
+  }
+
+  function bindRefs() {
+    $('inRefFiles').addEventListener('change', function (e) {
+      var files = Array.prototype.slice.call(e.target.files || []);
+      e.target.value = '';
+      addRefFiles(files);
+    });
+    var drop = $('refDrop');
+    ['dragenter', 'dragover'].forEach(function (ev) {
+      drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('ring-2', 'ring-emerald-300'); });
+    });
+    ['dragleave', 'drop'].forEach(function (ev) {
+      drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('ring-2', 'ring-emerald-300'); });
+    });
+    drop.addEventListener('drop', function (e) {
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) addRefFiles(e.dataTransfer.files);
+      else if (e.dataTransfer) addRefUrls(e.dataTransfer.getData('text'));
+    });
+    var addUrl = function () { if (addRefUrls($('inRefUrl').value)) $('inRefUrl').value = ''; };
+    $('btnAddRefUrl').addEventListener('click', addUrl);
+    $('inRefUrl').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addUrl(); } });
+    $('refList').addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.hasAttribute('data-ref-file')) {
+        var id = b.getAttribute('data-ref-file');
+        refFiles = refFiles.filter(function (f) { return f.id !== id; });
+      } else if (b.hasAttribute('data-ref-url')) {
+        state.refUrls.splice(Number(b.getAttribute('data-ref-url')), 1); saveState();
+      } else if (b.id === 'btnClearRefs') {
+        refFiles = []; state.refUrls = []; saveState();
+      } else return;
+      renderRefs();
+    });
   }
 
   /* ---------- Character image ---------- */
@@ -1247,7 +1576,14 @@
 
   function bindStep1() {
     $('inTopic').addEventListener('input', function (e) { state.topic = e.target.value; saveState(); });
-    $('inAudience').addEventListener('change', function (e) { state.audience = e.target.value; saveState(); });
+    $('inAudience').addEventListener('change', function (e) {
+      state.audience = e.target.value;
+      $('inAudienceCustom').classList.toggle('hidden', state.audience !== 'custom');
+      if (state.audience === 'custom') $('inAudienceCustom').focus();
+      saveState();
+    });
+    $('inAudienceCustom').addEventListener('input', function (e) { state.audienceCustom = e.target.value; saveState(); });
+    bindRefs();
     $('countPills').addEventListener('click', function (e) {
       var b = e.target.closest('[data-count]'); if (!b) return;
       state.sceneCount = Number(b.getAttribute('data-count'));
@@ -1303,7 +1639,8 @@
   }
 
   function generateStoryboard() {
-    if (!str(state.topic)) {
+    if (refBusy) { toast('info', 'กำลังอ่านไฟล์อ้างอิง รอสักครู่'); return; }
+    if (!str(state.topic) && !(hasRefs() && getKey())) {
       Swal.fire({ icon: 'warning', title: 'กรุณากรอกหัวข้อวิดีโอ', text: 'เช่น “การป้องกันไข้เลือดออกในชุมชน”', confirmButtonColor: '#0ea5e9' })
         .then(function () { $('inTopic').focus(); });
       return;
@@ -1322,7 +1659,8 @@
         applyScenes(makeTemplateScenes());
         Swal.fire({
           icon: 'success', title: 'สร้างสตอรี่บอร์ดแล้ว (Smart Template)',
-          html: 'ระบบจัดหัวข้อและประเด็นของคุณลงโครงเรื่อง ' + state.scenes.length + ' ฉากให้แล้ว<br><span class="text-sm text-slate-500">ใส่ Gemini API Key เพื่อให้ AI คิดเนื้อหาเฉพาะเรื่องได้ละเอียดขึ้น</span>',
+          html: 'ระบบจัดหัวข้อและประเด็นของคุณลงโครงเรื่อง ' + state.scenes.length + ' ฉากให้แล้ว<br><span class="text-sm text-slate-500">ใส่ Gemini API Key เพื่อให้ AI คิดเนื้อหาเฉพาะเรื่องได้ละเอียดขึ้น</span>' +
+            (hasRefs() ? '<br><span class="text-sm text-amber-600">⚠️ ไฟล์/ลิงก์อ้างอิงยังไม่ถูกอ่าน เพราะต้องใช้ Gemini API Key</span>' : ''),
           confirmButtonColor: '#0ea5e9'
         });
         goStep(2);
@@ -1330,14 +1668,20 @@
       }
       Swal.fire({
         title: '🤖 AI กำลังคิดสตอรี่บอร์ด...',
-        html: 'กำลังเขียนบท ' + state.sceneCount + ' ฉาก และคำสั่ง Google Flow<br><span class="text-sm text-slate-500">ใช้เวลาประมาณ 10–40 วินาที</span>',
+        html: (hasRefs() ? 'กำลังอ่านไฟล์ ' + refFiles.length + ' ไฟล์ และลิงก์ ' + state.refUrls.length + ' ลิงก์<br>' : '') +
+          'กำลังเขียนบท ' + state.sceneCount + ' ฉาก และคำสั่ง Google Flow<br><span class="text-sm text-slate-500">ใช้เวลาประมาณ ' + (hasRefs() ? '30 วินาที – 2 นาที' : '10–40 วินาที') + '</span>',
         allowOutsideClick: false, didOpen: function () { Swal.showLoading(); }
       });
       callGemini(key).then(function (scenes) {
+        if (!str(state.topic) && scenes.aiTopic) { state.topic = scenes.aiTopic; $('inTopic').value = state.topic; }
         applyScenes(scenes);
         Swal.fire({ icon: 'success', title: 'สร้างสตอรี่บอร์ดด้วย Gemini สำเร็จ!', text: 'ได้ ' + scenes.length + ' ฉาก ตรวจทานและแก้ไขได้ทุกช่อง', timer: 2200, showConfirmButton: false });
         goStep(2);
       }).catch(function (err) {
+        if (!str(state.topic)) {
+          Swal.fire({ icon: 'error', title: 'AI อ่านแหล่งข้อมูลไม่สำเร็จ', html: 'กรุณากรอกหัวข้อแล้วลองใหม่ หรือลดจำนวน/ขนาดไฟล์<br><code class="text-xs text-rose-500 break-all">' + esc(err && err.message ? err.message : err) + '</code>', confirmButtonColor: '#0ea5e9' });
+          return;
+        }
         applyScenes(makeTemplateScenes());
         Swal.fire({
           icon: 'info', title: 'ใช้ Smart Template แทน',
@@ -1364,6 +1708,7 @@
       var keepLang = state.promptLang;
       state = Object.assign(defaultState(), d);
       state.promptLang = keepLang;
+      refFiles = [];
       state.scenes = d.scenes.map(normalizeScene);
       saveState();
       syncStep1FromState();
@@ -2280,7 +2625,7 @@
 
   function downloadStoryboardTxt() {
     if (!state.scenes.length) { toast('info', 'ยังไม่มีสตอรี่บอร์ด'); return; }
-    var aud = AUDIENCES[state.audience] || AUDIENCES.staff;
+    var aud = getAudience();
     var st = STYLES[state.style] || STYLES.pixar;
     var L = [];
     var hr = '============================================================';
@@ -2290,6 +2635,9 @@
     L.push('กลุ่มเป้าหมาย: ' + aud.th);
     L.push('สไตล์ภาพ: ' + st.th + ' (' + st.en + ')');
     L.push('จำนวนฉาก: ' + state.scenes.length);
+    if (refFiles.length || state.refUrls.length) {
+      L.push('แหล่งข้อมูลอ้างอิง: ' + refFiles.map(function (f) { return f.name; }).concat(state.refUrls).join(', '));
+    }
     L.push('ตัวละครหลัก: ' + (state.charEnabled ? charDesc() : 'ไม่ใช้') + (state.charEnabled && hasCharImage() ? ' (มีรูปต้นแบบ — แนบเป็น Ingredients ใน Google Flow)' : ''));
     L.push('ภาษาของคำสั่ง: ' + (isTh() ? 'ภาษาไทย' : 'English'));
     L.push('');
