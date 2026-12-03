@@ -444,7 +444,10 @@
    * ========================================================= */
   var LS_KEY = 'hf_gemini_api_key';
   var LS_STATE = 'hf_state_v1';
-  var GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+  // Text models, newest first. Google retires old models for new accounts, so we fall back on 404.
+  var GEMINI_MODELS = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-3-flash', 'gemini-2.5-flash'];
+  var LS_MODEL = 'hf_gemini_model';
+  function geminiUrl(model) { return 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent'; }
   var CHARS_PER_SEC = 14; // Thai speech approx.
   var SRT_SCENE_SEC = 10;
 
@@ -1123,9 +1126,44 @@
     return parts;
   }
 
+  // POST to generateContent, trying models in order until one exists for this key
+  function geminiFetch(key, body, timeoutMs) {
+    var saved = lsGet(LS_MODEL);
+    var order = GEMINI_MODELS.slice();
+    if (saved && order.indexOf(saved) >= 0) { order.splice(order.indexOf(saved), 1); order.unshift(saved); }
+    var i = 0, lastErr = null;
+    function attempt() {
+      if (i >= order.length) return Promise.reject(lastErr || new Error('ไม่พบโมเดล Gemini ที่ใช้งานได้'));
+      var model = order[i++];
+      var ctrl = ('AbortController' in window) ? new AbortController() : null;
+      var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, timeoutMs || 90000);
+      return fetch(geminiUrl(model), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify(body),
+        signal: ctrl ? ctrl.signal : undefined
+      }).then(function (res) {
+        clearTimeout(timer);
+        if (res.ok) { lsSet(LS_MODEL, model); return res.json(); }
+        return res.text().then(function (t) {
+          var msg = 'HTTP ' + res.status;
+          try { var j = JSON.parse(t); if (j && j.error && j.error.message) msg += ': ' + j.error.message; } catch (e) { msg += ': ' + t.slice(0, 160); }
+          var er = new Error(msg); er.status = res.status;
+          // model missing / retired for this account -> try the next model
+          var gone = res.status === 404 || (res.status === 400 && /not (found|supported)|no longer available|is not available|unknown model/i.test(msg));
+          if (gone) { lastErr = er; if (saved === model) lsDel(LS_MODEL); return attempt(); }
+          throw er;
+        });
+      }, function (err) {
+        clearTimeout(timer);
+        if (err && err.name === 'AbortError') throw new Error('AI ตอบช้าเกินไป (หมดเวลา) กรุณาลองใหม่');
+        throw err;
+      });
+    }
+    return attempt();
+  }
+
   function callGemini(key, noUrlTool) {
-    var ctrl = ('AbortController' in window) ? new AbortController() : null;
-    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, hasRefs() ? 240000 : 90000);
     var useUrlTool = state.refUrls.length > 0 && !noUrlTool;
     var body = {
       contents: [{ role: 'user', parts: geminiParts(buildGeminiPrompt()) }],
@@ -1133,23 +1171,7 @@
       generationConfig: useUrlTool ? { temperature: 0.7 } : { responseMimeType: 'application/json', temperature: 0.8 }
     };
     if (useUrlTool) body.tools = [{ url_context: {} }];
-    return fetch(GEMINI_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify(body),
-      signal: ctrl ? ctrl.signal : undefined
-    }).then(function (res) {
-      if (!res.ok) {
-        return res.text().then(function (t) {
-          var msg = 'HTTP ' + res.status;
-          try { var j = JSON.parse(t); if (j && j.error && j.error.message) msg += ': ' + j.error.message; } catch (e) { msg += ': ' + t.slice(0, 160); }
-          var er = new Error(msg); er.status = res.status;
-          throw er;
-        });
-      }
-      return res.json();
-    }).then(function (data) {
-      clearTimeout(timer);
+    return geminiFetch(key, body, hasRefs() ? 240000 : 90000).then(function (data) {
       var parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
       var text = parts.map(function (p) { return p.text || ''; }).join('');
       if (!text) throw new Error('AI ไม่ได้ส่งข้อมูลกลับมา');
@@ -1159,9 +1181,6 @@
       var scenes = arr.slice(0, 12).map(function (o) { return normalizeScene(o); });
       scenes.aiTopic = (!Array.isArray(obj) && obj) ? str(obj.topic) : '';
       return scenes;
-    }, function (err) {
-      clearTimeout(timer);
-      throw err;
     }).catch(function (err) {
       // model rejected the URL tool -> retry once with the URLs only in the prompt text
       if (useUrlTool && err && err.status === 400) return callGemini(key, true);
@@ -1545,20 +1564,9 @@
       'Return ONLY JSON: {"role":"English: role / gender / approximate age","look":"English: hairstyle, face, skin tone, distinctive features","outfit":"English: clothing, colors, accessories","role_th":"same as role in Thai","look_th":"same as look in Thai","outfit_th":"same as outfit in Thai"}',
       'Keep each value short (max ~20 words). Do not mention the background.'
     ].join('\n');
-    var ctrl = ('AbortController' in window) ? new AbortController() : null;
-    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 60000);
-    fetch(GEMINI_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }, img] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.3 } }),
-      signal: ctrl ? ctrl.signal : undefined
-    }).then(function (res) {
-      if (!res.ok) return res.text().then(function (t) { throw new Error('HTTP ' + res.status + ': ' + t.slice(0, 160)); });
-      return res.json();
-    }).then(function (data) {
-      clearTimeout(timer);
+    geminiFetch(key, { contents: [{ role: 'user', parts: [{ text: prompt }, img] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.3 } }, 60000).then(function (data) {
       var parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
-      var o = JSON.parse(stripFences(parts.map(function (p) { return p.text || ''; }).join('')));
+      var o = parseJsonLoose(parts.map(function (p) { return p.text || ''; }).join(''));
       if (str(o.role)) state.charRole = str(o.role);
       if (str(o.look)) state.charLook = str(o.look);
       if (str(o.outfit)) state.charOutfit = str(o.outfit);
@@ -1569,7 +1577,6 @@
       syncCharFields();
       Swal.fire({ icon: 'success', title: 'AI อ่านลักษณะตัวละครแล้ว', text: 'เติมช่องบทบาท ทรงผม/ใบหน้า และเครื่องแต่งกายให้ทั้งภาษาไทยและอังกฤษ ตรวจทานแก้ไขได้', confirmButtonColor: '#0ea5e9' });
     }).catch(function (err) {
-      clearTimeout(timer);
       Swal.fire({ icon: 'error', title: 'อ่านรูปไม่สำเร็จ', html: 'กรอกลักษณะตัวละครเองได้เลย<br><code class="text-xs text-rose-500 break-all">' + esc(err && err.message ? err.message : err) + '</code>' });
     });
   }
