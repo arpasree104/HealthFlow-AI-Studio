@@ -1126,15 +1126,20 @@
     return parts;
   }
 
-  // POST to generateContent, trying models in order until one exists for this key
+  function setAiStatus(t) {
+    var el = document.getElementById('aiStatus');
+    if (el) el.innerHTML = t || '';
+  }
+
+  // POST to generateContent. Retries when Google is busy (503/429/500), then tries the next model.
+  // Skips models that are missing / retired for this key (404).
   function geminiFetch(key, body, timeoutMs) {
     var saved = lsGet(LS_MODEL);
     var order = GEMINI_MODELS.slice();
     if (saved && order.indexOf(saved) >= 0) { order.splice(order.indexOf(saved), 1); order.unshift(saved); }
-    var i = 0, lastErr = null;
-    function attempt() {
-      if (i >= order.length) return Promise.reject(lastErr || new Error('ไม่พบโมเดล Gemini ที่ใช้งานได้'));
-      var model = order[i++];
+    var i = 0, lastErr = null, busyCount = 0;
+    var BUSY_WAITS = [3000, 8000]; // retries per model before moving on
+    function tryModel(model, retry) {
       var ctrl = ('AbortController' in window) ? new AbortController() : null;
       var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, timeoutMs || 90000);
       return fetch(geminiUrl(model), {
@@ -1144,14 +1149,28 @@
         signal: ctrl ? ctrl.signal : undefined
       }).then(function (res) {
         clearTimeout(timer);
-        if (res.ok) { lsSet(LS_MODEL, model); return res.json(); }
+        if (res.ok) { lsSet(LS_MODEL, model); setAiStatus(''); return res.json(); }
         return res.text().then(function (t) {
           var msg = 'HTTP ' + res.status;
           try { var j = JSON.parse(t); if (j && j.error && j.error.message) msg += ': ' + j.error.message; } catch (e) { msg += ': ' + t.slice(0, 160); }
           var er = new Error(msg); er.status = res.status;
-          // model missing / retired for this account -> try the next model
           var gone = res.status === 404 || (res.status === 400 && /not (found|supported)|no longer available|is not available|unknown model/i.test(msg));
-          if (gone) { lastErr = er; if (saved === model) lsDel(LS_MODEL); return attempt(); }
+          if (gone) { lastErr = er; if (saved === model) lsDel(LS_MODEL); return next(); }
+          var busy = res.status === 503 || res.status === 500 || res.status === 502 || res.status === 504 || res.status === 429;
+          if (busy) {
+            er.busy = true; lastErr = er; busyCount++;
+            // daily quota used up -> waiting will not help, try another model
+            var daily = res.status === 429 && /per.?day|daily/i.test(t);
+            if (!daily && retry < BUSY_WAITS.length) {
+              var rd = /"retryDelay"\s*:\s*"(\d+)/.exec(t);
+              var wait = Math.min(30000, Math.max(BUSY_WAITS[retry], rd ? Number(rd[1]) * 1000 : 0));
+              var left = Math.round(wait / 1000);
+              setAiStatus('⏳ ' + (res.status === 429 ? 'โควตาเต็มชั่วคราว' : 'Gemini มีผู้ใช้งานมาก') + ' — รอ ' + left + ' วินาทีแล้วลองใหม่ (ครั้งที่ ' + (retry + 1) + ')');
+              return new Promise(function (r) { setTimeout(r, wait); }).then(function () { return tryModel(model, retry + 1); });
+            }
+            setAiStatus('🔄 ' + model + ' ไม่ว่าง — ลองโมเดลอื่น...');
+            return next();
+          }
           throw er;
         });
       }, function (err) {
@@ -1160,7 +1179,20 @@
         throw err;
       });
     }
-    return attempt();
+    function next() {
+      if (i >= order.length) {
+        setAiStatus('');
+        var e = lastErr || new Error('ไม่พบโมเดล Gemini ที่ใช้งานได้');
+        if (busyCount && lastErr && lastErr.busy) {
+          var be = new Error('ตอนนี้ Gemini มีผู้ใช้งานมาก (เซิร์ฟเวอร์ของ Google ไม่ว่างชั่วคราว) — ' + lastErr.message);
+          be.busy = true; be.status = lastErr.status;
+          return Promise.reject(be);
+        }
+        return Promise.reject(e);
+      }
+      return tryModel(order[i++], 0);
+    }
+    return next();
   }
 
   function callGemini(key, noUrlTool) {
@@ -1557,7 +1589,7 @@
     }
     var img = imagePart();
     if (!img) return;
-    Swal.fire({ title: '🤖 AI กำลังดูรูปตัวละคร...', allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } });
+    Swal.fire({ title: '🤖 AI กำลังดูรูปตัวละคร...', html: '<div id="aiStatus" class="text-sm text-amber-600"></div>', allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } });
     var prompt = [
       'Look at this character image. It will be the main character of a Thai public health educational cartoon.',
       'Describe ONLY the main character so an image generator can redraw the same character consistently.',
@@ -1673,30 +1705,52 @@
         goStep(2);
         return;
       }
-      Swal.fire({
-        title: '🤖 AI กำลังคิดสตอรี่บอร์ด...',
-        html: (hasRefs() ? 'กำลังอ่านไฟล์ ' + refFiles.length + ' ไฟล์ และลิงก์ ' + state.refUrls.length + ' ลิงก์<br>' : '') +
-          'กำลังเขียนบท ' + state.sceneCount + ' ฉาก และคำสั่ง Google Flow<br><span class="text-sm text-slate-500">ใช้เวลาประมาณ ' + (hasRefs() ? '30 วินาที – 2 นาที' : '10–40 วินาที') + '</span>',
-        allowOutsideClick: false, didOpen: function () { Swal.showLoading(); }
-      });
-      callGemini(key).then(function (scenes) {
-        if (!str(state.topic) && scenes.aiTopic) { state.topic = scenes.aiTopic; $('inTopic').value = state.topic; }
-        applyScenes(scenes);
-        Swal.fire({ icon: 'success', title: 'สร้างสตอรี่บอร์ดด้วย Gemini สำเร็จ!', text: 'ได้ ' + scenes.length + ' ฉาก ตรวจทานและแก้ไขได้ทุกช่อง', timer: 2200, showConfirmButton: false });
-        goStep(2);
-      }).catch(function (err) {
-        if (!str(state.topic)) {
-          Swal.fire({ icon: 'error', title: 'AI อ่านแหล่งข้อมูลไม่สำเร็จ', html: 'กรุณากรอกหัวข้อแล้วลองใหม่ หรือลดจำนวน/ขนาดไฟล์<br><code class="text-xs text-rose-500 break-all">' + esc(err && err.message ? err.message : err) + '</code>', confirmButtonColor: '#0ea5e9' });
-          return;
-        }
-        applyScenes(makeTemplateScenes());
+      var runAi = function () {
         Swal.fire({
-          icon: 'info', title: 'ใช้ Smart Template แทน',
-          html: 'เรียก Gemini ไม่สำเร็จ จึงสร้างสตอรี่บอร์ดจากโครงเรื่องอัตโนมัติให้ใช้งานต่อได้ทันที<br><code class="text-xs text-rose-500 break-all">' + esc(err && err.message ? err.message : err) + '</code>',
-          confirmButtonColor: '#0ea5e9'
+          title: '🤖 AI กำลังคิดสตอรี่บอร์ด...',
+          html: (hasRefs() ? 'กำลังอ่านไฟล์ ' + refFiles.length + ' ไฟล์ และลิงก์ ' + state.refUrls.length + ' ลิงก์<br>' : '') +
+            'กำลังเขียนบท ' + state.sceneCount + ' ฉาก และคำสั่ง Google Flow<br><span class="text-sm text-slate-500">ใช้เวลาประมาณ ' + (hasRefs() ? '30 วินาที – 2 นาที' : '10–40 วินาที') + '</span>' +
+            '<div id="aiStatus" class="text-sm text-amber-600 mt-2"></div>',
+          allowOutsideClick: false, didOpen: function () { Swal.showLoading(); }
         });
-        goStep(2);
-      });
+        callGemini(key).then(function (scenes) {
+          if (!str(state.topic) && scenes.aiTopic) { state.topic = scenes.aiTopic; $('inTopic').value = state.topic; }
+          applyScenes(scenes);
+          Swal.fire({ icon: 'success', title: 'สร้างสตอรี่บอร์ดด้วย Gemini สำเร็จ!', text: 'ได้ ' + scenes.length + ' ฉาก ตรวจทานและแก้ไขได้ทุกช่อง', timer: 2200, showConfirmButton: false });
+          goStep(2);
+        }).catch(function (err) {
+          var msg = esc(err && err.message ? err.message : err);
+          var useTemplate = function () {
+            applyScenes(makeTemplateScenes());
+            Swal.fire({
+              icon: 'info', title: 'ใช้ Smart Template แทน',
+              html: 'สร้างสตอรี่บอร์ดจากโครงเรื่องอัตโนมัติให้ใช้งานต่อได้ทันที<br><code class="text-xs text-rose-500 break-all">' + msg + '</code>',
+              confirmButtonColor: '#0ea5e9'
+            });
+            goStep(2);
+          };
+          // Google is temporarily overloaded: let the user retry instead of silently falling back
+          if (err && err.busy) {
+            Swal.fire({
+              icon: 'warning', title: 'Gemini มีผู้ใช้งานมากชั่วคราว',
+              html: 'เซิร์ฟเวอร์ของ Google ไม่ว่างในตอนนี้ (ไม่ใช่ปัญหาของ API Key) ระบบลองใหม่ให้หลายครั้งแล้ว<br>แนะนำรอ 1–2 นาทีแล้วกด <b>ลองใหม่</b><br><code class="text-xs text-rose-500 break-all">' + msg + '</code>',
+              showDenyButton: !!str(state.topic), showCancelButton: true,
+              confirmButtonText: '🔄 ลองใหม่', denyButtonText: 'ใช้ Smart Template', cancelButtonText: 'ปิด',
+              confirmButtonColor: '#0ea5e9', denyButtonColor: '#10b981'
+            }).then(function (r) {
+              if (r.isConfirmed) runAi();
+              else if (r.isDenied) useTemplate();
+            });
+            return;
+          }
+          if (!str(state.topic)) {
+            Swal.fire({ icon: 'error', title: 'AI อ่านแหล่งข้อมูลไม่สำเร็จ', html: 'กรุณากรอกหัวข้อแล้วลองใหม่ หรือลดจำนวน/ขนาดไฟล์<br><code class="text-xs text-rose-500 break-all">' + msg + '</code>', confirmButtonColor: '#0ea5e9' });
+            return;
+          }
+          useTemplate();
+        });
+      };
+      runAi();
     });
   }
 
