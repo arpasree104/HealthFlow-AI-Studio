@@ -44,7 +44,7 @@
   body { font-family: 'Prompt', 'Kanit', sans-serif; }
   .bg-app { background: linear-gradient(180deg, #f0f9ff 0%, #f0fdf4 55%, #ffffff 100%); }
   .style-card.active { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56,189,248,.25); background: #f0f9ff; }
-  .count-pill.active { background: #0ea5e9; color: #fff; border-color: #0ea5e9; }
+  .count-pill.active, .lang-pill.active { background: #0ea5e9; color: #fff; border-color: #0ea5e9; }
   .step-btn .step-num { transition: all .2s; }
   .step-btn.active .step-num { background: linear-gradient(135deg,#38bdf8,#34d399); color:#fff; border-color: transparent; }
   .step-btn.active .step-text { color: #0369a1; font-weight: 600; }
@@ -151,6 +151,16 @@
         <h3 class="font-kanit text-lg font-semibold text-slate-800">เลือกสไตล์ภาพ</h3>
       </div>
       <div id="styleCards" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      <div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-3">
+        <div>
+          <div class="font-semibold text-slate-700">🌐 ภาษาของคำสั่ง (Prompt) สำหรับ Google Flow</div>
+          <div class="text-xs text-slate-500">ภาษาอังกฤษมักให้ผลแม่นยำกว่า · ภาษาไทยอ่านและแก้ไขง่ายสำหรับผู้เริ่มต้น · สลับได้ตลอดเวลา</div>
+        </div>
+        <div class="flex gap-2 ml-auto">
+          <button type="button" class="lang-pill btn-ghost" data-lang="th">🇹🇭 ภาษาไทย</button>
+          <button type="button" class="lang-pill btn-ghost" data-lang="en">🇬🇧 English</button>
+        </div>
+      </div>
     </div>
 
     <div class="card">
@@ -164,19 +174,37 @@
           <span class="text-sm font-medium text-slate-600">เปิดใช้ตัวละครหลัก</span>
         </label>
       </div>
-      <p class="text-sm text-slate-500 mb-4">แนะนำให้กรอกเป็น <b>ภาษาอังกฤษ</b> เพื่อให้ Google Flow สร้างตัวละครหน้าตาเหมือนเดิมทุกฉาก (ข้อความนี้จะถูกแทรกในคำสั่งสร้างรูปทุกฉากที่ติ๊ก “มีตัวคุณในฉากนี้”)</p>
-      <div id="charFields" class="grid md:grid-cols-3 gap-3">
-        <div>
-          <label class="label" for="inCharRole">บทบาท / เพศ / วัย</label>
-          <input id="inCharRole" class="input" placeholder="Thai female public health officer, early 30s">
+      <p class="text-sm text-slate-500 mb-4">อัปโหลดรูปตัวละครหลัก (เช่น รูปการ์ตูนของคุณ) และ/หรือกรอกลักษณะตัวละคร ข้อความนี้จะถูกแทรกในคำสั่งสร้างรูปทุกฉากที่ติ๊ก “มีตัวคุณในฉากนี้” เพื่อให้หน้าตาเหมือนเดิมทุกฉาก <span class="text-sky-600" id="charLangNote"></span></p>
+      <div id="charFields" class="grid md:grid-cols-4 gap-4">
+        <div class="md:row-span-2">
+          <span class="label">🖼️ รูปตัวละครหลัก (ไม่บังคับ)</span>
+          <label id="charImgDrop" class="relative flex flex-col items-center justify-center text-center rounded-2xl border-2 border-dashed border-sky-200 bg-sky-50/50 hover:bg-sky-50 cursor-pointer transition aspect-square overflow-hidden">
+            <img id="charImgPreview" class="hidden absolute inset-0 w-full h-full object-contain bg-white" alt="ตัวละครหลัก">
+            <span id="charImgEmpty" class="px-3 text-sm text-slate-500"><span class="text-4xl block mb-1">📷</span>คลิกหรือลากรูปมาวาง<br><span class="text-xs">.jpg .png .webp</span></span>
+            <input id="inCharImg" type="file" accept="image/*" class="hidden">
+          </label>
+          <div id="charImgActions" class="hidden mt-2 grid grid-cols-2 gap-2">
+            <button type="button" id="btnCharImgChange" class="btn-ghost !px-2 !py-1.5 text-xs">🔄 เปลี่ยนรูป</button>
+            <button type="button" id="btnCharImgRemove" class="btn-red !px-2 !py-1.5 text-xs">🗑️ ลบรูป</button>
+            <button type="button" id="btnCharAnalyze" class="btn-soft !px-2 !py-1.5 text-xs col-span-2">🤖 ให้ AI อ่านลักษณะจากรูป</button>
+          </div>
         </div>
-        <div>
-          <label class="label" for="inCharLook">ทรงผม / ใบหน้า</label>
-          <input id="inCharLook" class="input" placeholder="shoulder-length black hair, round friendly face, warm smile">
-        </div>
-        <div>
-          <label class="label" for="inCharOutfit">เครื่องแต่งกาย</label>
-          <input id="inCharOutfit" class="input" placeholder="white public health uniform shirt, light blue lanyard ID card">
+        <div class="md:col-span-3 grid md:grid-cols-3 gap-3 content-start">
+          <div>
+            <label class="label" for="inCharRole">บทบาท / เพศ / วัย</label>
+            <input id="inCharRole" class="input">
+          </div>
+          <div>
+            <label class="label" for="inCharLook">ทรงผม / ใบหน้า</label>
+            <input id="inCharLook" class="input">
+          </div>
+          <div>
+            <label class="label" for="inCharOutfit">เครื่องแต่งกาย</label>
+            <input id="inCharOutfit" class="input">
+          </div>
+          <div class="md:col-span-3 rounded-xl bg-amber-50 border border-amber-100 p-3 text-xs text-amber-800">
+            💡 ถ้ามีรูปตัวละคร: ใน Google Flow ให้อัปโหลดรูปเดียวกันนี้เป็น <b>Ingredients</b> แล้วแนบทุกครั้งที่สร้างรูปฉาก — คำสั่งที่คัดลอกจะบอกให้ AI ใช้รูปอ้างอิงนี้โดยอัตโนมัติ · กด “🤖 ให้ AI อ่านลักษณะจากรูป” เพื่อเติมช่องด้านบนให้อัตโนมัติ (ต้องใส่ Gemini API Key)
+          </div>
         </div>
       </div>
       <div class="mt-4 flex flex-wrap items-center gap-3">
@@ -203,6 +231,12 @@
           <h2 class="h-title">ขั้นที่ 2: สตอรี่บอร์ด & คำสั่ง Google Flow</h2>
         </div>
         <div id="progressSummary" class="flex flex-wrap gap-2 text-sm"></div>
+      </div>
+      <div class="mt-3 flex flex-wrap items-center gap-2 text-sm">
+        <span class="text-slate-600 font-medium">🌐 ภาษาของคำสั่ง:</span>
+        <button type="button" class="lang-pill btn-ghost !px-3 !py-1 text-sm" data-lang="th">🇹🇭 ไทย</button>
+        <button type="button" class="lang-pill btn-ghost !px-3 !py-1 text-sm" data-lang="en">🇬🇧 English</button>
+        <span id="langHint2" class="text-xs text-slate-500"></span>
       </div>
       <div class="mt-4 grid md:grid-cols-2 gap-3 text-sm">
         <div class="rounded-xl bg-sky-50 border border-sky-100 p-3">
@@ -370,39 +404,46 @@
   var SRT_SCENE_SEC = 10;
 
   var AUDIENCES = {
-    staff:    { th: 'เจ้าหน้าที่สาธารณสุข / อสม.', en: 'Thai public health workers and village health volunteers' },
-    public:   { th: 'ประชาชนทั่วไป', en: 'Thai villagers and families' },
-    elderly:  { th: 'ผู้สูงอายุ', en: 'Thai elderly people' },
-    students: { th: 'เด็กนักเรียน', en: 'Thai school children in school uniforms' }
+    staff:    { thN: 'เจ้าหน้าที่สาธารณสุขและ อสม.', th: 'เจ้าหน้าที่สาธารณสุข / อสม.', en: 'Thai public health workers and village health volunteers' },
+    public:   { thN: 'ชาวบ้านและครอบครัวชาวไทย', th: 'ประชาชนทั่วไป', en: 'Thai villagers and families' },
+    elderly:  { thN: 'ผู้สูงอายุชาวไทย', th: 'ผู้สูงอายุ', en: 'Thai elderly people' },
+    students: { thN: 'เด็กนักเรียนไทยในชุดนักเรียน', th: 'เด็กนักเรียน', en: 'Thai school children in school uniforms' }
   };
 
   var STYLES = {
     pixar: {
       emoji: '🧸', th: '3D การ์ตูนน่ารัก', en: 'Pixar Style',
       grad: 'from-sky-200 to-indigo-200',
-      prompt: '3D cartoon animation style, cute Pixar-like characters, soft global illumination, rounded shapes, soft pastel colors, high quality 3D render'
+      prompt: '3D cartoon animation style, cute Pixar-like characters, soft global illumination, rounded shapes, soft pastel colors, high quality 3D render',
+      promptTh: 'สไตล์แอนิเมชันการ์ตูน 3 มิติ ตัวละครน่ารักแบบ Pixar แสงนุ่มนวลทั่วทั้งภาพ รูปทรงโค้งมน สีพาสเทลอ่อน เรนเดอร์ 3 มิติคุณภาพสูง'
     },
     watercolor: {
       emoji: '🎨', th: 'สีน้ำละมุน', en: 'Soft Watercolor',
       grad: 'from-rose-100 to-amber-100',
-      prompt: 'soft watercolor illustration, gentle hand-painted textures, pastel palette, delicate paper grain, warm calm atmosphere'
+      prompt: 'soft watercolor illustration, gentle hand-painted textures, pastel palette, delicate paper grain, warm calm atmosphere',
+      promptTh: 'ภาพวาดสีน้ำละมุน ลายพู่กันวาดมือนุ่มนวล โทนสีพาสเทล เห็นเนื้อกระดาษบาง ๆ บรรยากาศอบอุ่นสงบ'
     },
     infographic: {
       emoji: '📊', th: 'อินโฟกราฟิก 2D มินิมอล', en: 'Minimal 2D Infographic',
       grad: 'from-emerald-100 to-sky-100',
-      prompt: 'flat 2D minimal infographic illustration, clean vector shapes, simple geometric characters, pastel blue and mint green palette, plenty of white space'
+      prompt: 'flat 2D minimal infographic illustration, clean vector shapes, simple geometric characters, pastel blue and mint green palette, plenty of white space',
+      promptTh: 'ภาพอินโฟกราฟิก 2 มิติแบบแบนมินิมอล รูปทรงเวกเตอร์สะอาดตา ตัวละครเรขาคณิตเรียบง่าย โทนสีฟ้าพาสเทลและเขียวมิ้นต์ มีพื้นที่ว่างมาก'
     },
     chibi: {
       emoji: '🌈', th: 'การ์ตูน Chibi สดใส', en: 'Bright Chibi',
       grad: 'from-pink-100 to-yellow-100',
-      prompt: 'bright cheerful chibi cartoon style, big head small body proportions, bold clean outlines, vivid cheerful colors, kawaii expressions'
+      prompt: 'bright cheerful chibi cartoon style, big head small body proportions, bold clean outlines, vivid cheerful colors, kawaii expressions',
+      promptTh: 'การ์ตูนสไตล์จิบิสดใสร่าเริง สัดส่วนหัวโตตัวเล็ก เส้นขอบคมชัด สีสดใส สีหน้าน่ารักแบบคาวาอี้'
     }
   };
 
   var DEFAULT_CHAR = {
     role: 'Thai female public health officer, early 30s',
     look: 'shoulder-length black hair, round friendly face, big kind eyes, warm smile',
-    outfit: 'white public health uniform shirt, navy blue trousers, light blue lanyard ID card'
+    outfit: 'white public health uniform shirt, navy blue trousers, light blue lanyard ID card',
+    roleTh: 'เจ้าหน้าที่สาธารณสุขหญิงชาวไทย อายุประมาณ 30 ต้น ๆ',
+    lookTh: 'ผมดำยาวประบ่า ใบหน้ากลมเป็นมิตร ดวงตาโตใจดี ยิ้มอบอุ่น',
+    outfitTh: 'เสื้อเครื่องแบบสาธารณสุขสีขาว กางเกงสีกรมท่า สายคล้องบัตรสีฟ้าอ่อน'
   };
 
   /* =========================================================
@@ -498,6 +539,11 @@
       charRole: DEFAULT_CHAR.role,
       charLook: DEFAULT_CHAR.look,
       charOutfit: DEFAULT_CHAR.outfit,
+      charRoleTh: DEFAULT_CHAR.roleTh,
+      charLookTh: DEFAULT_CHAR.lookTh,
+      charOutfitTh: DEFAULT_CHAR.outfitTh,
+      charImage: '',
+      promptLang: 'en',
       scenes: []
     };
   }
@@ -516,32 +562,57 @@
       while (d.points.length < 3) d.points.push('');
       if (!STYLES[d.style]) d.style = 'pixar';
       if (!AUDIENCES[d.audience]) d.audience = 'staff';
+      if (d.promptLang !== 'th' && d.promptLang !== 'en') d.promptLang = 'en';
+      if (typeof d.charImage !== 'string' || d.charImage.indexOf('data:image/') !== 0) d.charImage = '';
       if ([4, 6, 8].indexOf(Number(d.sceneCount)) < 0) d.sceneCount = 6;
       d.sceneCount = Number(d.sceneCount);
       d.scenes = Array.isArray(d.scenes) ? d.scenes.map(normalizeScene) : [];
       state = d;
     } catch (e) { /* ignore broken state */ }
   }
+  var warnedQuota = false;
   var saveState = debounce(function () {
-    try { lsSet(LS_STATE, JSON.stringify(state)); } catch (e) { /* ignore */ }
+    var ok = false;
+    try { ok = lsSet(LS_STATE, JSON.stringify(state)); } catch (e) { ok = false; }
+    if (!ok && !warnedQuota) {
+      warnedQuota = true;
+      toast('warning', 'บันทึกข้อมูลในเบราว์เซอร์ไม่ได้ (พื้นที่เต็ม) — ลองใช้รูปตัวละครขนาดเล็กลง');
+    }
   }, 300);
 
   function normalizeScene(o) {
     o = o || {};
+    var pick = function () {
+      for (var i = 0; i < arguments.length; i++) { var v = str(o[arguments[i]]); if (v) return v; }
+      return '';
+    };
     return {
       id: str(o.id) || uid(),
       title: str(o.title) || 'ฉากใหม่',
       keyword: str(o.keyword),
-      location: str(o.location),
-      action: str(o.action),
-      camera: str(o.camera) || 'Medium shot, eye level',
+      location: pick('location', 'location_en', 'locationEn'),
+      action: pick('action', 'action_en', 'actionEn'),
+      camera: pick('camera', 'camera_en', 'cameraEn') || 'Medium shot, eye level',
+      motion: pick('motion', 'motion_en', 'motionEn'),
+      locationTh: pick('locationTh', 'location_th'),
+      actionTh: pick('actionTh', 'action_th'),
+      cameraTh: pick('cameraTh', 'camera_th'),
+      motionTh: pick('motionTh', 'motion_th'),
       hasChar: (o.hasChar !== undefined) ? !!o.hasChar : (o.hasCharacter !== false),
-      motion: str(o.motion),
       narration: str(o.narration),
       imgDone: !!o.imgDone,
       clipDone: !!o.clipDone
     };
   }
+
+  /* ---------- Prompt language helpers ---------- */
+  var SCENE_LANG_FIELDS = ['location', 'action', 'camera', 'motion'];
+  var CHAR_FIELDS = ['charRole', 'charLook', 'charOutfit'];
+  function isTh() { return state.promptLang === 'th'; }
+  function fk(f, lang) { return f + (((lang || state.promptLang) === 'th') ? 'Th' : ''); }
+  function otherKey(f) { return f + (isTh() ? '' : 'Th'); }
+  // value in current language, falling back to the other language
+  function getF(obj, f) { return str(obj[fk(f)]) || str(obj[otherKey(f)]); }
 
   /* =========================================================
    * API Key
@@ -597,16 +668,34 @@
   /* =========================================================
    * Prompt builders
    * ========================================================= */
-  function charDesc() {
-    var parts = [state.charRole, state.charLook, state.charOutfit].map(str).filter(Boolean);
-    if (!parts.length) parts = [DEFAULT_CHAR.role, DEFAULT_CHAR.look, DEFAULT_CHAR.outfit];
-    return parts.join(', ');
+  function charDesc(lang) {
+    var th = (lang || state.promptLang) === 'th';
+    var cur = CHAR_FIELDS.map(function (f) { return str(state[fk(f, th ? 'th' : 'en')]); });
+    var alt = CHAR_FIELDS.map(function (f) { return str(state[fk(f, th ? 'en' : 'th')]); });
+    var parts = cur.map(function (v, i) { return v || alt[i]; }).filter(Boolean);
+    if (!parts.length) parts = th ? [DEFAULT_CHAR.roleTh, DEFAULT_CHAR.lookTh, DEFAULT_CHAR.outfitTh] : [DEFAULT_CHAR.role, DEFAULT_CHAR.look, DEFAULT_CHAR.outfit];
+    return parts.join(th ? ' ' : ', ');
   }
-  function stylePrompt() { return (STYLES[state.style] || STYLES.pixar).prompt; }
+  function stylePrompt() { var s = STYLES[state.style] || STYLES.pixar; return isTh() ? s.promptTh : s.prompt; }
+  function hasCharImage() { return !!state.charImage; }
 
   function buildCharacterPrompt() {
+    if (isTh()) {
+      return [
+        hasCharImage()
+          ? 'สร้างภาพต้นแบบตัวละครเต็มตัวจากรูปอ้างอิงที่แนบมา (ใช้ใบหน้า ทรงผม และการแต่งกายให้เหมือนรูปอ้างอิงมากที่สุด): ' + charDesc()
+          : 'ภาพต้นแบบตัวละครเต็มตัว 1 คน: ' + charDesc(),
+        'ยืนตรง หันหน้าตรง ท่าทางผ่อนคลายเป็นมิตร แขนแนบลำตัว มองกล้องพร้อมรอยยิ้มอบอุ่น',
+        'เห็นทั้งตัวตั้งแต่ศีรษะจรดรองเท้า อยู่กึ่งกลางภาพ พื้นหลังสีขาวล้วน แสงสตูดิโอนุ่มสม่ำเสมอ',
+        'สไตล์ภาพ: ' + stylePrompt(),
+        'ออกแบบตัวละครให้สะอาดและคงที่ เพื่อนำไปใช้ซ้ำได้ทุกฉาก',
+        'ห้ามมีตัวหนังสือ ตัวอักษร โลโก้ ลายน้ำ ห้ามมีคนอื่น และไม่มีสิ่งของรกภาพ'
+      ].join(' ');
+    }
     return [
-      'Character reference sheet, full-body single character: ' + charDesc() + '.',
+      hasCharImage()
+        ? 'Character reference sheet based on the attached reference image (match the face, hairstyle and outfit of the reference as closely as possible), full-body single character: ' + charDesc() + '.'
+        : 'Character reference sheet, full-body single character: ' + charDesc() + '.',
       'Standing straight, front view, relaxed friendly pose, arms at sides, looking at the camera with a warm smile.',
       'Entire body visible from head to shoes, centered, pure plain white background, soft even studio lighting.',
       'Art style: ' + stylePrompt() + '.',
@@ -617,13 +706,28 @@
 
   function buildImagePrompt(sc) {
     var p = [];
-    p.push('Art style: ' + stylePrompt() + '.');
-    if (sc.location) p.push('Location / background: ' + sc.location + '.');
-    if (state.charEnabled && sc.hasChar) {
-      p.push('Main character (keep exactly the same face, hairstyle and outfit as the reference character): ' + charDesc() + '.');
+    var loc = getF(sc, 'location'), act = getF(sc, 'action'), cam = getF(sc, 'camera');
+    var withChar = state.charEnabled && sc.hasChar;
+    if (isTh()) {
+      p.push('สไตล์ภาพ: ' + stylePrompt());
+      if (loc) p.push('สถานที่ / ฉากหลัง: ' + loc);
+      if (withChar) {
+        p.push((hasCharImage() ? 'ตัวละครหลัก (ใช้รูปตัวละครที่แนบมาเป็นต้นแบบ คงใบหน้า ทรงผม และชุดให้เหมือนเดิมทุกประการ): ' : 'ตัวละครหลัก (คงใบหน้า ทรงผม และชุดให้เหมือนตัวละครต้นแบบทุกประการ): ') + charDesc());
+      }
+      if (act) p.push('สิ่งที่เกิดขึ้นในภาพ: ' + act);
+      if (cam) p.push('มุมกล้อง: ' + cam);
+      p.push('บรรยากาศเป็นมิตร สื่อการเรียนรู้ด้านสาธารณสุขเชิงบวก แสงธรรมชาตินุ่มนวล องค์ประกอบภาพสะอาดไม่รก บริบทวัฒนธรรมไทย');
+      p.push('ห้ามมีตัวหนังสือ ตัวอักษร ตัวเลข คำบรรยาย ป้ายที่มีข้อความ โลโก้ หรือลายน้ำในภาพโดยเด็ดขาด');
+      p.push('สัดส่วนภาพ 16:9 แนวนอน');
+      return p.join(' ');
     }
-    if (sc.action) p.push('Action: ' + sc.action + '.');
-    if (sc.camera) p.push('Camera: ' + sc.camera + '.');
+    p.push('Art style: ' + stylePrompt() + '.');
+    if (loc) p.push('Location / background: ' + loc + '.');
+    if (withChar) {
+      p.push((hasCharImage() ? 'Main character (use the attached character reference image; keep exactly the same face, hairstyle and outfit): ' : 'Main character (keep exactly the same face, hairstyle and outfit as the reference character): ') + charDesc() + '.');
+    }
+    if (act) p.push('Action: ' + act + '.');
+    if (cam) p.push('Camera: ' + cam + '.');
     p.push('Friendly, positive public health educational mood, soft natural lighting, clean uncluttered composition, Thai cultural context.');
     p.push('Absolutely no text, no letters, no numbers, no captions, no signs with writing, no logos, no watermark.');
     p.push('Aspect ratio 16:9, horizontal widescreen.');
@@ -632,12 +736,23 @@
 
   function buildVideoPrompt(sc) {
     var p = [];
+    var mot = getF(sc, 'motion');
+    var st = STYLES[state.style] || STYLES.pixar;
+    if (isTh()) {
+      p.push('สร้างวิดีโอจากภาพ (Image-to-Video): ทำให้ภาพอ้างอิงนี้เคลื่อนไหว');
+      p.push('คงตัวละคร ใบหน้า เสื้อผ้า สไตล์ภาพ สี แสง และฉากหลังให้เหมือนเฟรมเริ่มต้นทุกประการ');
+      p.push('การเคลื่อนไหว: ' + (mot || 'เคลื่อนไหวอย่างเป็นธรรมชาติ ตัวละครกะพริบตาและหายใจ ฉากหลังขยับเล็กน้อย กล้องค่อย ๆ เคลื่อนเข้าหา'));
+      p.push('เคลื่อนไหวนุ่มนวลเป็นธรรมชาติ ความยาวประมาณ 8 วินาที เป็นช็อตต่อเนื่องเดียว ไม่มีการตัดฉาก');
+      p.push('ห้ามเพิ่มตัวละครใหม่ ห้ามเปลี่ยนรูปลักษณ์ตัวละคร ห้ามมีตัวหนังสือ ซับไตเติล หรือโลโก้ปรากฏขึ้น');
+      p.push('สไตล์: ' + st.th + ' สัดส่วน 16:9');
+      return p.join(' ');
+    }
     p.push('Image-to-video: animate this exact reference image.');
     p.push('Keep the same characters, faces, outfits, art style, colors, lighting and background as the starting frame.');
-    p.push('Motion: ' + (sc.motion || 'gentle natural movement, characters blink and breathe, subtle background motion, slow camera push-in') + '.');
+    p.push('Motion: ' + (mot || 'gentle natural movement, characters blink and breathe, subtle background motion, slow camera push-in') + '.');
     p.push('Smooth, natural and gentle animation, about 8 seconds, single continuous shot, no scene cuts.');
     p.push('Do not add new characters, do not change the character design, no text, no subtitles, no logos appearing.');
-    p.push('Style: ' + (STYLES[state.style] || STYLES.pixar).en + '. 16:9.');
+    p.push('Style: ' + st.en + '. 16:9.');
     return p.join(' ');
   }
 
@@ -663,6 +778,10 @@
         camera: 'Medium shot, eye level, slight low angle',
         hasChar: true,
         motion: 'The character waves hello and smiles, background people move naturally, slow gentle camera push-in',
+        locationTh: 'โรงพยาบาลส่งเสริมสุขภาพตำบล (รพ.สต.) ที่สว่างสดใส น่าต้อนรับ มีต้นไม้สีเขียวและผนังสีพาสเทล',
+        actionTh: 'ตัวละครหลักยิ้มอบอุ่นและโบกมือทักทายผู้ชม โดยมี ' + aud.thN + ' อยู่ด้านหลัง',
+        cameraTh: 'ภาพระยะกลาง ระดับสายตา มุมเงยเล็กน้อย',
+        motionTh: 'ตัวละครโบกมือทักทายและยิ้ม ผู้คนด้านหลังขยับอย่างเป็นธรรมชาติ กล้องค่อย ๆ เคลื่อนเข้าหา',
         narration: 'สวัสดีค่ะ วันนี้เราจะมาเรียนรู้เรื่อง ' + topic + ' แบบเข้าใจง่าย และนำไปใช้ได้จริงในชีวิตประจำวันกันค่ะ'
       },
       cause: {
@@ -672,6 +791,10 @@
         camera: 'Wide shot, eye level',
         hasChar: false,
         motion: 'People nod and gesture while talking, leaves sway softly in the breeze, slow pan from left to right',
+        locationTh: 'ชานบ้านไม้แบบบ้านชนบทไทย มีสมาชิกครอบครัวนั่งอยู่ด้วยกัน',
+        actionTh: '' + aud.thN + ' มีสีหน้ากังวลขณะพูดคุยถึงปัญหาสุขภาพ มีสัญลักษณ์เตือนภัยแบบง่าย ๆ ลอยอยู่ด้านบน',
+        cameraTh: 'ภาพระยะไกล ระดับสายตา',
+        motionTh: 'ผู้คนพยักหน้าและทำท่าทางขณะพูดคุย ใบไม้ไหวเบา ๆ ตามลม กล้องแพนช้า ๆ จากซ้ายไปขวา',
         narration: 'เรื่อง ' + topic + ' ใกล้ตัวกว่าที่คิด หากไม่ใส่ใจตั้งแต่วันนี้ อาจส่งผลต่อสุขภาพของเราและคนที่เรารักได้'
       },
       p1: {
@@ -681,6 +804,10 @@
         camera: 'Medium close-up, eye level',
         hasChar: true,
         motion: 'The character talks and gestures toward the board, icons gently pop and bounce, subtle camera drift',
+        locationTh: 'ห้องให้คำปรึกษาที่สะอาดและสว่างใน รพ.สต. มีกระดานรูปสัญลักษณ์',
+        actionTh: 'ตัวละครหลักอธิบายเคล็ดลับสุขภาพด้วยท่าทางมือง่าย ๆ และชี้ไปที่กระดานที่มีไอคอนเรียบง่าย',
+        cameraTh: 'ภาพระยะกลางค่อนข้างใกล้ ระดับสายตา',
+        motionTh: 'ตัวละครพูดและชี้ไปที่กระดาน ไอคอนเด้งขึ้นเบา ๆ กล้องเคลื่อนเล็กน้อย',
         narration: 'เรื่องแรกที่ต้องรู้คือ ' + pts[0] + ' เข้าใจให้ถูกต้อง จะช่วยให้เราดูแลตัวเองได้ดีขึ้น'
       },
       p2: {
@@ -690,6 +817,10 @@
         camera: 'Medium wide shot, slightly high angle',
         hasChar: true,
         motion: 'Everyone copies the demonstration together with cheerful expressions, slow camera orbit around the group',
+        locationTh: 'ศาลาประชาคมหมู่บ้าน มี อสม. นั่งล้อมวงบนเสื่อ',
+        actionTh: 'ตัวละครหลักสาธิตวิธีปฏิบัติ ขณะที่ ' + aud.thN + ' ทำตามและฝึกไปพร้อมกัน',
+        cameraTh: 'ภาพระยะกลางค่อนข้างไกล มุมสูงเล็กน้อย',
+        motionTh: 'ทุกคนทำตามการสาธิตพร้อมกันด้วยสีหน้าร่าเริง กล้องโคจรช้า ๆ รอบกลุ่ม',
         narration: 'ต่อมาคือ ' + pts[1] + ' ทำได้ง่าย ๆ ทุกวัน เริ่มจากตัวเรา แล้วชวนคนในครอบครัวทำไปด้วยกัน'
       },
       p3: {
@@ -699,6 +830,10 @@
         camera: 'Medium shot, over-the-shoulder',
         hasChar: true,
         motion: 'The character nods reassuringly and gives a thumbs-up, villager smiles back, leaves rustle gently',
+        locationTh: 'ลานกลางแจ้งในชุมชนใต้ต้นไม้ใหญ่ร่มรื่น มีซุ้มบริการสุขภาพเล็ก ๆ',
+        actionTh: 'ตัวละครหลักสอบถามอาการชาวบ้านอย่างใส่ใจและชูนิ้วโป้งให้กำลังใจ',
+        cameraTh: 'ภาพระยะกลาง มุมมองข้ามไหล่',
+        motionTh: 'ตัวละครพยักหน้าให้ความมั่นใจและชูนิ้วโป้ง ชาวบ้านยิ้มตอบ ใบไม้ไหวเบา ๆ',
         narration: 'และอย่าลืม ' + pts[2] + ' หากมีข้อสงสัย สามารถสอบถามเจ้าหน้าที่ได้ทุกเมื่อนะคะ'
       },
       howto: {
@@ -708,6 +843,10 @@
         camera: 'Wide shot, eye level',
         hasChar: true,
         motion: 'Step icons appear one by one, family members perform each step happily, smooth slow camera slide',
+        locationTh: 'ห้องครัวและห้องนั่งเล่นบ้านไทยที่อบอุ่น แสงยามเช้าสว่างสดใส',
+        actionTh: 'ครอบครัวทำตามพฤติกรรมสุขภาพง่าย ๆ 3 อย่าง ที่แสดงเป็นไอคอนขั้นตอนลอยอยู่ (ไม่มีตัวหนังสือ) โดยมีตัวละครหลักคอยแนะนำ',
+        cameraTh: 'ภาพระยะไกล ระดับสายตา',
+        motionTh: 'ไอคอนขั้นตอนปรากฏทีละอัน สมาชิกครอบครัวทำแต่ละขั้นอย่างมีความสุข กล้องเลื่อนช้า ๆ อย่างนุ่มนวล',
         narration: 'ลองทำตามทีละขั้นตอน ค่อย ๆ ปรับทีละนิด ไม่ต้องรีบ ทำต่อเนื่องทุกวันก็เห็นผลได้จริง'
       },
       benefit: {
@@ -717,6 +856,10 @@
         camera: 'Wide establishing shot, slight low angle',
         hasChar: false,
         motion: 'People walk and wave cheerfully, birds fly across the sky, slow crane-up camera move',
+        locationTh: 'ถนนในหมู่บ้านไทยที่มีแดดสดใส ต้นไม้เขียวขจี สะอาดเรียบร้อย เพื่อนบ้านยิ้มแย้ม',
+        actionTh: '' + aud.thN + ' ที่สุขภาพดีมีความสุข เดิน ออกกำลังกาย และพูดคุยกันอย่างกระฉับกระเฉง',
+        cameraTh: 'ภาพมุมกว้างเปิดฉาก มุมเงยเล็กน้อย',
+        motionTh: 'ผู้คนเดินและโบกมืออย่างร่าเริง นกบินผ่านท้องฟ้า กล้องค่อย ๆ ยกสูงขึ้น',
         narration: 'เมื่อทุกคนช่วยกัน สุขภาพของเราก็ดีขึ้น ครอบครัวมีความสุข และชุมชนของเราก็แข็งแรงไปด้วยกัน'
       },
       cta: {
@@ -726,6 +869,10 @@
         camera: 'Medium wide shot, eye level, centered composition',
         hasChar: true,
         motion: 'Everyone raises a thumbs-up and smiles, confetti-like leaves float gently, slow camera pull-back',
+        locationTh: 'หน้าอาคาร รพ.สต. ใต้ท้องฟ้าสีฟ้าสดใส',
+        actionTh: 'ตัวละครหลักและกลุ่ม ' + aud.thN + ' ยิ้มและชูนิ้วโป้งให้ผู้ชม',
+        cameraTh: 'ภาพระยะกลางค่อนข้างไกล ระดับสายตา จัดองค์ประกอบกึ่งกลาง',
+        motionTh: 'ทุกคนชูนิ้วโป้งและยิ้ม ใบไม้ปลิวเบา ๆ กล้องค่อย ๆ ถอยออก',
         narration: 'มาร่วมกันใส่ใจเรื่อง ' + topic + ' ตั้งแต่วันนี้ มีข้อสงสัย ปรึกษา รพ.สต. หรือ อสม. ใกล้บ้านได้เลยค่ะ'
       }
     };
@@ -757,6 +904,9 @@
       charRole: 'Thai female public health officer, early 30s',
       charLook: 'shoulder-length black hair, round friendly face, big kind eyes, warm smile',
       charOutfit: 'white public health uniform shirt, navy blue trousers, light blue lanyard ID card',
+      charRoleTh: DEFAULT_CHAR.roleTh,
+      charLookTh: DEFAULT_CHAR.lookTh,
+      charOutfitTh: DEFAULT_CHAR.outfitTh,
       scenes: [
         {
           title: 'งานเอกสารล้นมือ', keyword: 'ภาระงาน',
@@ -764,6 +914,8 @@
           action: 'The main character sits at a cluttered desk looking tired, surrounded by tall piles of paper forms and folders',
           camera: 'Medium shot, eye level', hasChar: true,
           motion: 'The character sighs and rubs her forehead, papers flutter gently from a desk fan, slow camera push-in',
+          locationTh: 'ห้องทำงาน รพ.สต. ขนาดเล็ก มีแฟ้มเอกสารและกองกระดาษวางเต็มทุกชั้น', actionTh: 'ตัวละครหลักนั่งที่โต๊ะทำงานที่รก ดูเหนื่อยล้า รายล้อมด้วยกองแบบฟอร์มและแฟ้มสูงท่วมหัว',
+          cameraTh: 'ภาพระยะกลาง ระดับสายตา', motionTh: 'ตัวละครถอนหายใจและนวดหน้าผาก กระดาษปลิวเบา ๆ จากพัดลมตั้งโต๊ะ กล้องค่อย ๆ เคลื่อนเข้าหา',
           narration: 'ทุกวันเจ้าหน้าที่สาธารณสุขต้องจัดการเอกสารมากมาย ทั้งแบบฟอร์ม รายงาน และข้อมูลผู้ป่วย จนแทบไม่มีเวลาดูแลประชาชน'
         },
         {
@@ -772,6 +924,8 @@
           action: 'The main character opens a laptop and her face lights up with surprise and joy as friendly abstract app icons float out of the screen',
           camera: 'Close-up, slight low angle', hasChar: true,
           motion: 'The character opens the laptop, eyes widen with joy, glowing icons float upward and sparkle, gentle camera tilt up',
+          locationTh: 'ห้องทำงานเดิม ตอนนี้มีแล็ปท็อปวางบนโต๊ะ เปล่งแสงนุ่มนวล', actionTh: 'ตัวละครหลักเปิดแล็ปท็อป ใบหน้าเปล่งประกายด้วยความประหลาดใจและดีใจ ไอคอนแอปที่เป็นมิตรลอยออกมาจากหน้าจอ',
+          cameraTh: 'ภาพระยะใกล้ มุมเงยเล็กน้อย', motionTh: 'ตัวละครเปิดแล็ปท็อป ตาโตด้วยความดีใจ ไอคอนเรืองแสงลอยขึ้นและระยิบระยับ กล้องเงยขึ้นช้า ๆ',
           narration: 'แต่วันนี้ เราสามารถสร้างเว็บแอปพลิเคชันไว้ใช้เองได้ฟรี ด้วยเครื่องมือ AI โดยไม่ต้องเขียนโค้ดเป็นเลย'
         },
         {
@@ -780,6 +934,8 @@
           action: 'The main character types on the laptop while simple app screens assemble themselves like building blocks on the big screen',
           camera: 'Medium wide shot, over-the-shoulder', hasChar: true,
           motion: 'App blocks slide and snap into place one by one, the character nods happily while typing, smooth slow dolly right',
+          locationTh: 'มุมประชุมทันสมัยใน รพ.สต. มีจอขนาดใหญ่แสดงบล็อกเลย์เอาต์แอปหลากสี (ไม่มีตัวหนังสือ)', actionTh: 'ตัวละครหลักพิมพ์บนแล็ปท็อป ขณะที่หน้าจอแอปค่อย ๆ ประกอบตัวเองเหมือนตัวต่อบนจอใหญ่',
+          cameraTh: 'ภาพระยะกลางค่อนข้างไกล มุมมองข้ามไหล่', motionTh: 'บล็อกแอปเลื่อนมาต่อกันทีละชิ้น ตัวละครพยักหน้าอย่างมีความสุขขณะพิมพ์ กล้องเลื่อนไปทางขวาช้า ๆ',
           narration: 'เพียงพิมพ์บอกความต้องการเป็นภาษาไทย AI ก็ช่วยออกแบบระบบลงทะเบียน คัดกรอง หรือนัดหมายให้ได้ทันที'
         },
         {
@@ -788,6 +944,8 @@
           action: 'A village health volunteer in a green-trimmed vest records an elderly woman\'s blood pressure and taps on a smartphone, small data icons fly toward the health center',
           camera: 'Medium shot, eye level', hasChar: false,
           motion: 'The volunteer taps the phone, glowing data particles fly from the phone into the sky toward the distance, the elderly woman smiles, gentle handheld feel',
+          locationTh: 'หมู่บ้านไทยแดดสดใส มีบ้านไม้และต้นมะพร้าว ระหว่างการเยี่ยมบ้าน', actionTh: 'อสม. สวมเสื้อกั๊กขลิบเขียว วัดความดันให้คุณยายและแตะหน้าจอสมาร์ตโฟน ไอคอนข้อมูลเล็ก ๆ ลอยไปทาง รพ.สต.',
+          cameraTh: 'ภาพระยะกลาง ระดับสายตา', motionTh: 'อสม. แตะโทรศัพท์ อนุภาคข้อมูลเรืองแสงลอยจากโทรศัพท์ขึ้นฟ้าไปไกล คุณยายยิ้ม กล้องขยับเล็กน้อยเหมือนถือด้วยมือ',
           narration: 'อสม. ลงพื้นที่บันทึกข้อมูลผ่านมือถือ ข้อมูลส่งถึง รพ.สต. ทันที ไม่ต้องกรอกซ้ำ ไม่ต้องรอส่งกระดาษอีกต่อไป'
         },
         {
@@ -796,6 +954,8 @@
           action: 'The main character and a colleague point at the dashboard charts, discussing a plan with confident smiles',
           camera: 'Medium shot, slight low angle', hasChar: true,
           motion: 'Charts animate and bars grow upward, map dots gently pulse, both characters point and nod, slow camera arc',
+          locationTh: 'ห้องทำงาน รพ.สต. ที่ตอนนี้เป็นระเบียบเรียบร้อย มีจอใหญ่แสดงกราฟหลากสีและแผนที่มีจุด (ไม่มีตัวหนังสือ)', actionTh: 'ตัวละครหลักและเพื่อนร่วมงานชี้ไปที่กราฟบนแดชบอร์ด พูดคุยวางแผนด้วยรอยยิ้มมั่นใจ',
+          cameraTh: 'ภาพระยะกลาง มุมเงยเล็กน้อย', motionTh: 'กราฟเคลื่อนไหวแท่งค่อย ๆ สูงขึ้น จุดบนแผนที่กะพริบเบา ๆ ตัวละครทั้งสองชี้และพยักหน้า กล้องเคลื่อนโค้งช้า ๆ',
           narration: 'ข้อมูลทั้งหมดถูกสรุปเป็นกราฟและแดชบอร์ด ช่วยให้วางแผนดูแลกลุ่มเสี่ยงได้รวดเร็วและแม่นยำยิ่งขึ้น'
         },
         {
@@ -804,6 +964,8 @@
           action: 'The main character stands with village health volunteers and happy villagers, all giving a big thumbs-up toward the viewer',
           camera: 'Wide shot, eye level, centered composition', hasChar: true,
           motion: 'Everyone raises a thumbs-up and smiles, leaves float gently in the breeze, slow camera pull-back',
+          locationTh: 'หน้าอาคาร รพ.สต. ใต้ท้องฟ้าสีฟ้าสดใส', actionTh: 'ตัวละครหลักยืนกับ อสม. และชาวบ้านที่มีความสุข ทุกคนชูนิ้วโป้งให้ผู้ชม',
+          cameraTh: 'ภาพระยะไกล ระดับสายตา จัดองค์ประกอบกึ่งกลาง', motionTh: 'ทุกคนชูนิ้วโป้งและยิ้ม ใบไม้ปลิวเบา ๆ ตามลม กล้องค่อย ๆ ถอยออก',
           narration: 'ลดงานเอกสาร เพิ่มเวลาดูแลประชาชน มาเริ่มสร้างเว็บแอปฟรีเพื่องานสาธารณสุขของเรากันตั้งแต่วันนี้'
         }
       ]
@@ -827,15 +989,15 @@
       'Number of scenes: exactly ' + n,
       'Key points: ' + (pts.length ? pts.join(' | ') : 'Please decide 3 important, medically accurate key points by yourself.'),
       'Visual style: ' + st.en + ' (' + st.prompt + ')',
-      'Main character: ' + (state.charEnabled ? charDesc() + ' (described separately, do NOT re-describe their appearance in each scene)' : 'none — use generic Thai people'),
+      'Main character: ' + (state.charEnabled ? charDesc('en') + (hasCharImage() ? ' (a reference image of this character is attached)' : '') + ' (described separately, do NOT re-describe their appearance in each scene)' : 'none — use generic Thai people'),
       '',
       'Story arc: hook / problem -> key points -> call to action. Health information must be accurate and follow Thai Ministry of Public Health guidance.',
       '',
       'Return ONLY a JSON object with this exact shape:',
-      '{"scenes":[{"title":"Thai scene title (short)","keyword":"Thai keyword 2-4 words","location":"English: location / background description","action":"English: what is visible and happening in the image","camera":"English: shot size and angle","hasCharacter":true,"motion":"English: image-to-video motion description, natural and gentle","narration":"Thai voice-over, polite friendly tone, 90-130 Thai characters so it can be spoken in 8-10 seconds"}]}',
+      '{"scenes":[{"title":"Thai scene title (short)","keyword":"Thai keyword 2-4 words","location":"English: location / background description","location_th":"same as location, written in Thai","action":"English: what is visible and happening in the image","action_th":"same as action, written in Thai","camera":"English: shot size and angle","camera_th":"same as camera, written in Thai","hasCharacter":true,"motion":"English: image-to-video motion description, natural and gentle","motion_th":"same as motion, written in Thai","narration":"Thai voice-over, polite friendly tone, 90-130 Thai characters so it can be spoken in 8-10 seconds"}]}',
       '',
       'Rules:',
-      '- location, action, camera, motion MUST be in English. title, keyword, narration MUST be in Thai.',
+      '- location, action, camera, motion MUST be in English; location_th, action_th, camera_th, motion_th are the same content in natural Thai. title, keyword, narration MUST be in Thai.',
       '- Images must not contain any written text, signs with letters, or numbers.',
       '- Use Thai cultural context (rural health center / รพ.สต., village, อสม. volunteers) when relevant.',
       '- hasCharacter is true only when the main character appears in the scene.',
@@ -855,11 +1017,22 @@
     return t;
   }
 
+  function imagePart() {
+    var m = /^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i.exec(state.charImage || '');
+    return m ? { inline_data: { mime_type: m[1], data: m[2] } } : null;
+  }
+  function geminiParts(text) {
+    var parts = [{ text: text }];
+    var img = state.charEnabled ? imagePart() : null;
+    if (img) parts.push(img);
+    return parts;
+  }
+
   function callGemini(key) {
     var ctrl = ('AbortController' in window) ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 90000);
     var body = {
-      contents: [{ role: 'user', parts: [{ text: buildGeminiPrompt() }] }],
+      contents: [{ role: 'user', parts: geminiParts(buildGeminiPrompt()) }],
       generationConfig: { responseMimeType: 'application/json', temperature: 0.8 }
     };
     return fetch(GEMINI_URL, {
@@ -916,11 +1089,148 @@
       inp.value = state.points[Number(inp.getAttribute('data-i'))] || '';
     });
     $('inCharEnabled').checked = !!state.charEnabled;
-    $('inCharRole').value = state.charRole;
-    $('inCharLook').value = state.charLook;
-    $('inCharOutfit').value = state.charOutfit;
+    syncCharFields();
     $('charFields').classList.toggle('opacity-50', !state.charEnabled);
+    renderCharImage();
+    syncLangUI();
     renderStyleCards();
+  }
+
+  var CHAR_INPUTS = { charRole: 'inCharRole', charLook: 'inCharLook', charOutfit: 'inCharOutfit' };
+  var CHAR_PH = {
+    en: { charRole: 'e.g. Thai female public health officer, early 30s', charLook: 'e.g. shoulder-length black hair, round friendly face', charOutfit: 'e.g. white public health uniform shirt, ID lanyard' },
+    th: { charRole: 'เช่น เจ้าหน้าที่สาธารณสุขหญิง อายุ 30 ต้น ๆ', charLook: 'เช่น ผมดำยาวประบ่า ใบหน้ากลม ยิ้มอบอุ่น', charOutfit: 'เช่น เสื้อเครื่องแบบสาธารณสุขสีขาว สายคล้องบัตร' }
+  };
+  function syncCharFields() {
+    Object.keys(CHAR_INPUTS).forEach(function (f) {
+      var inp = $(CHAR_INPUTS[f]);
+      inp.value = state[fk(f)] || '';
+      var other = str(state[otherKey(f)]);
+      inp.placeholder = other ? ((isTh() ? '(ใช้ภาษาอังกฤษแทน) ' : '(using Thai) ') + other) : CHAR_PH[state.promptLang][f];
+    });
+    $('charLangNote').textContent = isTh()
+      ? '· ตอนนี้กรอกเป็นภาษาไทย (ตามภาษาของคำสั่งที่เลือก)'
+      : '· ตอนนี้กรอกเป็นภาษาอังกฤษ (ตามภาษาของคำสั่งที่เลือก)';
+  }
+
+  function syncLangUI() {
+    Array.prototype.forEach.call(document.querySelectorAll('.lang-pill'), function (b) {
+      b.classList.toggle('active', b.getAttribute('data-lang') === state.promptLang);
+    });
+    var h = $('langHint2');
+    if (h) h.textContent = isTh() ? 'ช่องที่ยังไม่มีภาษาไทยจะใช้ข้อความภาษาอังกฤษแทนโดยอัตโนมัติ' : 'Empty English fields fall back to the Thai text automatically';
+  }
+
+  function setPromptLang(lang) {
+    if (lang !== 'th' && lang !== 'en') return;
+    if (state.promptLang === lang) return;
+    state.promptLang = lang;
+    saveState();
+    syncCharFields();
+    syncLangUI();
+    if (currentStep === 2) renderScenes();
+    toast('success', lang === 'th' ? 'ใช้คำสั่งภาษาไทยแล้ว' : 'Prompts switched to English');
+  }
+
+  /* ---------- Character image ---------- */
+  function renderCharImage() {
+    var has = hasCharImage();
+    var img = $('charImgPreview');
+    if (has) img.src = state.charImage; else img.removeAttribute('src');
+    img.classList.toggle('hidden', !has);
+    $('charImgEmpty').classList.toggle('hidden', has);
+    $('charImgActions').classList.toggle('hidden', !has);
+  }
+
+  function readImageFile(file) {
+    return new Promise(function (resolve, reject) {
+      if (!file || !/^image\//.test(file.type)) { reject(new Error('กรุณาเลือกไฟล์รูปภาพ')); return; }
+      var url = URL.createObjectURL(file);
+      var im = new Image();
+      im.onload = function () {
+        var max = 768;
+        var sc = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+        var w = Math.max(1, Math.round(im.naturalWidth * sc)), h = Math.max(1, Math.round(im.naturalHeight * sc));
+        var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        var c = cv.getContext('2d');
+        c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h);
+        c.drawImage(im, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        resolve(cv.toDataURL('image/jpeg', 0.85));
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); reject(new Error('เปิดไฟล์รูปนี้ไม่ได้')); };
+      im.src = url;
+    });
+  }
+
+  function setCharImageFile(file) {
+    readImageFile(file).then(function (dataUrl) {
+      state.charImage = dataUrl;
+      state.charEnabled = true;
+      $('inCharEnabled').checked = true;
+      $('charFields').classList.remove('opacity-50');
+      warnedQuota = false;
+      saveState();
+      renderCharImage();
+      var key = getKey();
+      Swal.fire({
+        icon: 'success', title: 'เพิ่มรูปตัวละครหลักแล้ว',
+        html: 'คำสั่งสร้างรูปทุกฉากจะบอกให้ใช้รูปนี้เป็นต้นแบบ<br><span class="text-sm text-slate-500">อย่าลืมอัปโหลดรูปเดียวกันเป็น Ingredients ใน Google Flow</span>' +
+          (key ? '' : '<br><span class="text-xs text-amber-600">ใส่ Gemini API Key เพื่อให้ AI อ่านลักษณะตัวละครจากรูปได้</span>'),
+        showCancelButton: !!key,
+        confirmButtonText: key ? '🤖 ให้ AI อ่านลักษณะจากรูป' : 'ตกลง',
+        cancelButtonText: 'ไว้ทีหลัง',
+        confirmButtonColor: '#0ea5e9'
+      }).then(function (r) { if (r.isConfirmed && key) analyzeCharImage(); });
+    }).catch(function (err) {
+      Swal.fire('ใช้รูปนี้ไม่ได้', err.message || String(err), 'error');
+    });
+  }
+
+  function analyzeCharImage() {
+    var key = getKey();
+    if (!hasCharImage()) { toast('info', 'กรุณาอัปโหลดรูปตัวละครก่อน'); return; }
+    if (!key) {
+      Swal.fire({ icon: 'info', title: 'ต้องใช้ Gemini API Key', text: 'ใส่ API Key เพื่อให้ AI อ่านลักษณะตัวละครจากรูป หรือกรอกลักษณะเองได้เลย', showCancelButton: true, confirmButtonText: 'ตั้งค่า API Key', cancelButtonText: 'ปิด', confirmButtonColor: '#0ea5e9' })
+        .then(function (r) { if (r.isConfirmed) openKeyModal(); });
+      return;
+    }
+    var img = imagePart();
+    if (!img) return;
+    Swal.fire({ title: '🤖 AI กำลังดูรูปตัวละคร...', allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } });
+    var prompt = [
+      'Look at this character image. It will be the main character of a Thai public health educational cartoon.',
+      'Describe ONLY the main character so an image generator can redraw the same character consistently.',
+      'Return ONLY JSON: {"role":"English: role / gender / approximate age","look":"English: hairstyle, face, skin tone, distinctive features","outfit":"English: clothing, colors, accessories","role_th":"same as role in Thai","look_th":"same as look in Thai","outfit_th":"same as outfit in Thai"}',
+      'Keep each value short (max ~20 words). Do not mention the background.'
+    ].join('\n');
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 60000);
+    fetch(GEMINI_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }, img] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.3 } }),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (res) {
+      if (!res.ok) return res.text().then(function (t) { throw new Error('HTTP ' + res.status + ': ' + t.slice(0, 160)); });
+      return res.json();
+    }).then(function (data) {
+      clearTimeout(timer);
+      var parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+      var o = JSON.parse(stripFences(parts.map(function (p) { return p.text || ''; }).join('')));
+      if (str(o.role)) state.charRole = str(o.role);
+      if (str(o.look)) state.charLook = str(o.look);
+      if (str(o.outfit)) state.charOutfit = str(o.outfit);
+      if (str(o.role_th)) state.charRoleTh = str(o.role_th);
+      if (str(o.look_th)) state.charLookTh = str(o.look_th);
+      if (str(o.outfit_th)) state.charOutfitTh = str(o.outfit_th);
+      saveState();
+      syncCharFields();
+      Swal.fire({ icon: 'success', title: 'AI อ่านลักษณะตัวละครแล้ว', text: 'เติมช่องบทบาท ทรงผม/ใบหน้า และเครื่องแต่งกายให้ทั้งภาษาไทยและอังกฤษ ตรวจทานแก้ไขได้', confirmButtonColor: '#0ea5e9' });
+    }).catch(function (err) {
+      clearTimeout(timer);
+      Swal.fire({ icon: 'error', title: 'อ่านรูปไม่สำเร็จ', html: 'กรอกลักษณะตัวละครเองได้เลย<br><code class="text-xs text-rose-500 break-all">' + esc(err && err.message ? err.message : err) + '</code>' });
+    });
   }
 
   function bindStep1() {
@@ -944,9 +1254,36 @@
       $('charFields').classList.toggle('opacity-50', !state.charEnabled);
       saveState();
     });
-    $('inCharRole').addEventListener('input', function (e) { state.charRole = e.target.value; saveState(); });
-    $('inCharLook').addEventListener('input', function (e) { state.charLook = e.target.value; saveState(); });
-    $('inCharOutfit').addEventListener('input', function (e) { state.charOutfit = e.target.value; saveState(); });
+    Object.keys(CHAR_INPUTS).forEach(function (f) {
+      $(CHAR_INPUTS[f]).addEventListener('input', function (e) { state[fk(f)] = e.target.value; saveState(); });
+    });
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('.lang-pill'); if (b) setPromptLang(b.getAttribute('data-lang'));
+    });
+    $('inCharImg').addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (f) setCharImageFile(f);
+      e.target.value = '';
+    });
+    var drop = $('charImgDrop');
+    ['dragenter', 'dragover'].forEach(function (ev) {
+      drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('ring-2', 'ring-sky-300'); });
+    });
+    ['dragleave', 'drop'].forEach(function (ev) {
+      drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('ring-2', 'ring-sky-300'); });
+    });
+    drop.addEventListener('drop', function (e) {
+      var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) setCharImageFile(f);
+    });
+    $('btnCharImgChange').addEventListener('click', function () { $('inCharImg').click(); });
+    $('btnCharImgRemove').addEventListener('click', function () {
+      state.charImage = '';
+      saveState();
+      renderCharImage();
+      toast('info', 'ลบรูปตัวละครแล้ว');
+    });
+    $('btnCharAnalyze').addEventListener('click', analyzeCharImage);
     $('btnCopyCharPrompt').addEventListener('click', function () {
       copyText(buildCharacterPrompt(), 'คัดลอกคำสั่งสร้างตัวการ์ตูนต้นแบบแล้ว!');
     });
@@ -1012,7 +1349,9 @@
       var d = sampleData();
       Object.keys(media).forEach(revokeMedia);
       media = {};
+      var keepLang = state.promptLang;
       state = Object.assign(defaultState(), d);
+      state.promptLang = keepLang;
       state.scenes = d.scenes.map(normalizeScene);
       saveState();
       syncStep1FromState();
@@ -1064,8 +1403,14 @@
     }
     empty.classList.add('hidden');
     var total = state.scenes.length;
+    var LT = isTh() ? ' <span class="pill bg-sky-50 text-sky-600">ไทย</span>' : ' <span class="pill bg-slate-100 text-slate-500">EN</span>';
     list.innerHTML = state.scenes.map(function (sc, i) {
       var id = sc.id;
+      // placeholder: show the other-language text that will be used as fallback
+      var ph = function (f, def) {
+        var other = str(sc[otherKey(f)]);
+        return other ? ((isTh() ? '(ยังไม่มีภาษาไทย — ใช้ภาษาอังกฤษแทน) ' : '(No English yet — using Thai) ') + other) : def;
+      };
       return '' +
       '<div class="card fade-in" data-id="' + id + '">' +
         '<div class="flex flex-wrap items-center justify-between gap-2 mb-4">' +
@@ -1081,16 +1426,16 @@
         '</div>' +
         '<div class="grid md:grid-cols-2 gap-3">' +
           '<div><label class="label">🏷️ ป้ายคำสำคัญ (Keyword)</label><input class="input" data-f="keyword" value="' + esc(sc.keyword) + '" placeholder="เช่น ภาระงาน"></div>' +
-          '<div><label class="label">🎥 มุมกล้อง (Camera)</label><input class="input" data-f="camera" value="' + esc(sc.camera) + '" placeholder="Medium shot, eye level"></div>' +
-          '<div class="md:col-span-2"><label class="label">📍 สถานที่ / ฉากหลัง (Location)</label><textarea class="input" rows="2" data-f="location" placeholder="English recommended">' + esc(sc.location) + '</textarea></div>' +
-          '<div class="md:col-span-2"><label class="label">🖼️ สิ่งที่เกิดขึ้นในภาพ (Action)</label><textarea class="input" rows="2" data-f="action" placeholder="English recommended">' + esc(sc.action) + '</textarea></div>' +
+          '<div><label class="label">🎥 มุมกล้อง (Camera)' + LT + '</label><input class="input" data-f="' + fk('camera') + '" value="' + esc(sc[fk('camera')]) + '" placeholder="' + esc(ph('camera', isTh() ? 'ภาพระยะกลาง ระดับสายตา' : 'Medium shot, eye level')) + '"></div>' +
+          '<div class="md:col-span-2"><label class="label">📍 สถานที่ / ฉากหลัง (Location)' + LT + '</label><textarea class="input" rows="2" data-f="' + fk('location') + '" placeholder="' + esc(ph('location', isTh() ? 'เช่น ห้องทำงาน รพ.สต. ที่สว่างสดใส' : 'e.g. A bright Thai community health center office')) + '">' + esc(sc[fk('location')]) + '</textarea></div>' +
+          '<div class="md:col-span-2"><label class="label">🖼️ สิ่งที่เกิดขึ้นในภาพ (Action)' + LT + '</label><textarea class="input" rows="2" data-f="' + fk('action') + '" placeholder="' + esc(ph('action', isTh() ? 'เช่น ตัวละครหลักยิ้มและโบกมือทักทาย' : 'e.g. The main character smiles and waves hello')) + '">' + esc(sc[fk('action')]) + '</textarea></div>' +
           '<div class="md:col-span-2 flex items-center">' +
             '<label class="inline-flex items-center gap-2 cursor-pointer select-none rounded-xl bg-sky-50 border border-sky-100 px-3 py-2">' +
               '<input type="checkbox" class="w-5 h-5 accent-sky-500" data-f="hasChar"' + (sc.hasChar ? ' checked' : '') + '>' +
               '<span class="text-sm font-medium text-sky-800">🧑‍⚕️ มีตัวคุณ (ตัวละครหลัก) ในฉากนี้</span>' +
             '</label>' +
           '</div>' +
-          '<div class="md:col-span-2"><label class="label">🎬 การเคลื่อนไหวในวิดีโอ (Motion — English)</label><textarea class="input" rows="2" data-f="motion" placeholder="The character waves and smiles, slow camera push-in">' + esc(sc.motion) + '</textarea></div>' +
+          '<div class="md:col-span-2"><label class="label">🎬 การเคลื่อนไหวในวิดีโอ (Motion)' + LT + '</label><textarea class="input" rows="2" data-f="' + fk('motion') + '" placeholder="' + esc(ph('motion', isTh() ? 'เช่น ตัวละครโบกมือและยิ้ม กล้องค่อย ๆ เคลื่อนเข้าหา' : 'e.g. The character waves and smiles, slow camera push-in')) + '">' + esc(sc[fk('motion')]) + '</textarea></div>' +
           '<div class="md:col-span-2">' +
             '<div class="flex flex-wrap items-center justify-between gap-2 mb-1">' +
               '<label class="label !mb-0">🎙️ บทพากย์ภาษาไทย <span class="text-slate-400 font-normal">(เป้าหมาย ~8–10 วินาที/ฉาก)</span></label>' +
@@ -1195,7 +1540,9 @@
       state.scenes.push(normalizeScene({
         title: 'ฉากใหม่', keyword: '', location: '', action: '',
         camera: 'Medium shot, eye level', hasChar: true,
-        motion: 'Gentle natural movement, the character blinks and smiles, slow camera push-in', narration: ''
+        motion: 'Gentle natural movement, the character blinks and smiles, slow camera push-in', narration: '',
+        cameraTh: 'ภาพระยะกลาง ระดับสายตา',
+        motionTh: 'เคลื่อนไหวอย่างเป็นธรรมชาติ ตัวละครกะพริบตาและยิ้ม กล้องค่อย ๆ เคลื่อนเข้าหา'
       }));
       saveState(); renderScenes();
       var cards = $('sceneList').children;
@@ -1467,7 +1814,8 @@
     L.push('กลุ่มเป้าหมาย: ' + aud.th);
     L.push('สไตล์ภาพ: ' + st.th + ' (' + st.en + ')');
     L.push('จำนวนฉาก: ' + state.scenes.length);
-    L.push('ตัวละครหลัก: ' + (state.charEnabled ? charDesc() : 'ไม่ใช้'));
+    L.push('ตัวละครหลัก: ' + (state.charEnabled ? charDesc() : 'ไม่ใช้') + (state.charEnabled && hasCharImage() ? ' (มีรูปต้นแบบ — แนบเป็น Ingredients ใน Google Flow)' : ''));
+    L.push('ภาษาของคำสั่ง: ' + (isTh() ? 'ภาษาไทย' : 'English'));
     L.push('');
     if (state.charEnabled) {
       L.push('[คำสั่งสร้างตัวการ์ตูนต้นแบบ]');
@@ -1478,11 +1826,11 @@
       L.push(hr);
       L.push('ฉากที่ ' + (i + 1) + ': ' + sc.title + (sc.keyword ? '  [' + sc.keyword + ']' : ''));
       L.push(hr);
-      L.push('สถานที่: ' + sc.location);
-      L.push('สิ่งที่เกิดขึ้น: ' + sc.action);
-      L.push('มุมกล้อง: ' + sc.camera);
+      L.push('สถานที่: ' + getF(sc, 'location'));
+      L.push('สิ่งที่เกิดขึ้น: ' + getF(sc, 'action'));
+      L.push('มุมกล้อง: ' + getF(sc, 'camera'));
       L.push('มีตัวละครหลัก: ' + (sc.hasChar ? 'ใช่' : 'ไม่'));
-      L.push('การเคลื่อนไหว: ' + sc.motion);
+      L.push('การเคลื่อนไหว: ' + getF(sc, 'motion'));
       L.push('บทพากย์: ' + sc.narration);
       L.push('');
       L.push('[1. คำสั่งสร้างรูป]');
