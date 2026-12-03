@@ -284,6 +284,7 @@
       </div>
       <p class="text-sm text-slate-500">ไฟล์ .SRT จะคำนวณเวลาอัตโนมัติ <b>ฉากละ 10 วินาที</b> · แก้ไขบทพากย์ได้ที่ขั้นที่ 2</p>
       <div class="tts-panel mt-4"></div>
+      <div id="aiTtsBox" class="mt-4"></div>
       <div id="narrList" class="mt-4 space-y-3"></div>
     </div>
 
@@ -549,6 +550,8 @@
       ttsGender: 'female',
       ttsVoice: '',
       ttsRate: 1,
+      aiVoice: 'Kore',
+      aiStyle: 'อ่านด้วยน้ำเสียงอบอุ่น เป็นมิตร ชัดเจน จังหวะไม่เร็วเกินไป',
       scenes: []
     };
   }
@@ -634,6 +637,7 @@
     $('aiModeHint').innerHTML = has
       ? '🟢 เชื่อมต่อ Gemini แล้ว — AI จะคิดสตอรี่บอร์ดและคำสั่งตามหัวข้อของคุณ'
       : '🟡 ยังไม่ได้ใส่ API Key — ระบบจะใช้ Smart Template สร้างสตอรี่บอร์ดให้อัตโนมัติ';
+    if (currentStep === 3) renderAiTtsBox();
   }
   function openKeyModal() {
     var has = !!getKey();
@@ -1788,9 +1792,11 @@
           '<div class="flex items-center gap-2">' + narrBadge(sc.narration) +
             '<button class="btn-soft !px-2.5 !py-1 text-sm" data-act="speak">🔊 ฟัง</button>' +
             '<button class="btn-ghost !px-2.5 !py-1 text-sm" data-act="copy">📋 คัดลอก</button>' +
+            '<button class="btn !px-2.5 !py-1 text-sm bg-violet-50 text-violet-700 hover:bg-violet-100 border border-violet-100" data-act="aitts">🤖 สร้างเสียง AI</button>' +
           '</div>' +
         '</div>' +
         '<p class="text-slate-700 leading-relaxed">' + (esc(sc.narration) || '<span class="text-slate-400">(ยังไม่มีบทพากย์)</span>') + '</p>' +
+        audioRowHtml(sc, i) +
       '</div>';
     }).join('');
   }
@@ -1822,8 +1828,18 @@
       var b = e.target.closest('[data-act]'); if (!b) return;
       var row = b.closest('[data-idx]'); if (!row) return;
       var sc = state.scenes[Number(row.getAttribute('data-idx'))]; if (!sc) return;
-      if (b.getAttribute('data-act') === 'speak') speak(sc.narration, b);
-      else copyText(sc.narration, 'คัดลอกบทพากย์แล้ว');
+      var act = b.getAttribute('data-act');
+      if (act === 'speak') speak(sc.narration, b);
+      else if (act === 'copy') copyText(sc.narration, 'คัดลอกบทพากย์แล้ว');
+      else if (act === 'aitts') generateAiVoices([sc.id]);
+      else if (act === 'dlaudio') {
+        var m = media[sc.id];
+        if (m && m.audioUrl) {
+          var a = document.createElement('a');
+          a.href = m.audioUrl; a.download = m.audioName || ('voice_scene' + (Number(row.getAttribute('data-idx')) + 1) + '.wav');
+          a.style.display = 'none'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        }
+      }
     });
     $('btnCopyAllNarr').addEventListener('click', function () {
       if (!state.scenes.length) { toast('info', 'ยังไม่มีบทพากย์'); return; }
@@ -1833,6 +1849,285 @@
       copyText(txt, 'คัดลอกบทพากย์ทั้งหมดแล้ว');
     });
     $('btnDownloadSrt3').addEventListener('click', function () { downloadSrt(null); });
+    bindAiTts();
+  }
+
+  /* =========================================================
+   * Gemini AI Text-to-Speech → WAV files → step 4
+   * ========================================================= */
+  // Prebuilt Gemini voices (name, Thai descriptor, gender as commonly perceived)
+  var AI_VOICES = [
+    ['Kore', 'หนักแน่น', 'f'], ['Aoede', 'ปลอดโปร่ง', 'f'], ['Leda', 'สดใสวัยรุ่น', 'f'], ['Zephyr', 'สดใส', 'f'],
+    ['Callirrhoe', 'สบาย ๆ', 'f'], ['Autonoe', 'สดใส', 'f'], ['Despina', 'นุ่มนวล', 'f'], ['Erinome', 'ชัดเจน', 'f'],
+    ['Laomedeia', 'ร่าเริง', 'f'], ['Achernar', 'อ่อนโยน', 'f'], ['Gacrux', 'ผู้ใหญ่ สุขุม', 'f'], ['Pulcherrima', 'ตรงไปตรงมา', 'f'],
+    ['Vindemiatrix', 'อ่อนโยน', 'f'], ['Sulafat', 'อบอุ่น', 'f'],
+    ['Charon', 'ให้ความรู้', 'm'], ['Puck', 'ร่าเริง', 'm'], ['Orus', 'หนักแน่น', 'm'], ['Fenrir', 'ตื่นเต้น', 'm'],
+    ['Iapetus', 'ชัดเจน', 'm'], ['Umbriel', 'สบาย ๆ', 'm'], ['Algieba', 'นุ่มลื่น', 'm'], ['Enceladus', 'นุ่มมีลมหายใจ', 'm'],
+    ['Algenib', 'แหบทุ้ม', 'm'], ['Rasalgethi', 'ให้ความรู้', 'm'], ['Alnilam', 'หนักแน่น', 'm'], ['Schedar', 'สม่ำเสมอ', 'm'],
+    ['Achird', 'เป็นมิตร', 'm'], ['Zubenelgenubi', 'สบาย ๆ', 'm'], ['Sadachbia', 'มีชีวิตชีวา', 'm'], ['Sadaltager', 'รอบรู้', 'm']
+  ];
+  // Newest first; the working one is remembered for the session
+  var TTS_ENDPOINTS = [
+    { kind: 'interactions', model: 'gemini-3.8-flash-tts' },
+    { kind: 'generate', model: 'gemini-2.5-flash-preview-tts' },
+    { kind: 'generate', model: 'gemini-2.5-pro-preview-tts' }
+  ];
+  var ttsEndpointIdx = 0;
+  var aiTtsBusy = false;
+
+  function audioRowHtml(sc, i) {
+    var m = media[sc.id];
+    if (!m || !m.audioUrl) return '';
+    return '<div class="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-white border border-violet-100 p-2">' +
+      '<span class="pill ' + (m.aiVoice ? 'bg-violet-100 text-violet-700' : 'bg-emerald-100 text-emerald-700') + '">' + (m.aiVoice ? '🤖 เสียง AI: ' + esc(m.aiVoice) : '🎙️ ไฟล์เสียง') + (m.audioDur ? ' · ' + m.audioDur.toFixed(1) + ' วิ' : '') + '</span>' +
+      '<audio controls preload="metadata" class="h-9 flex-1 min-w-[200px]" src="' + esc(m.audioUrl) + '"></audio>' +
+      '<button class="btn-ghost !px-2.5 !py-1 text-xs" data-act="dlaudio">📥 ดาวน์โหลด</button>' +
+      '<span class="text-xs text-emerald-600">✅ ใส่ในขั้นที่ 4 แล้ว</span>' +
+    '</div>';
+  }
+
+  function renderAiTtsBox() {
+    var box = $('aiTtsBox'); if (!box) return;
+    var has = !!getKey();
+    var opt = function (g, label) {
+      return '<optgroup label="' + label + '">' + AI_VOICES.filter(function (v) { return v[2] === g; }).map(function (v) {
+        return '<option value="' + v[0] + '"' + (state.aiVoice === v[0] ? ' selected' : '') + '>' + v[0] + ' — ' + v[1] + '</option>';
+      }).join('') + '</optgroup>';
+    };
+    var done = state.scenes.filter(function (sc) { return media[sc.id] && media[sc.id].audioUrl; }).length;
+    box.innerHTML =
+      '<div class="rounded-2xl border border-violet-200 bg-gradient-to-r from-violet-50 to-sky-50 p-4">' +
+        '<div class="flex flex-wrap items-center justify-between gap-2 mb-3">' +
+          '<div>' +
+            '<div class="font-kanit font-semibold text-violet-800">🤖 สร้างไฟล์เสียงพากย์ด้วย Gemini AI</div>' +
+            '<div class="text-xs text-slate-500">ได้ไฟล์เสียง .wav คุณภาพสูงทุกฉาก แล้วใส่ลงขั้นที่ 4 ให้อัตโนมัติ · มีเสียงแล้ว ' + done + '/' + state.scenes.length + ' ฉาก</div>' +
+          '</div>' +
+          (has ? '<span class="pill bg-emerald-100 text-emerald-700">🟢 พร้อมใช้งาน</span>' : '<button type="button" class="btn-ghost !px-3 !py-1 text-sm" id="btnAiTtsKey">🔑 ใส่ Gemini API Key ก่อน</button>') +
+        '</div>' +
+        '<div class="grid md:grid-cols-3 gap-3 text-sm">' +
+          '<div><label class="label">เสียง (หญิง / ชาย)</label><select id="aiVoiceSel" class="input">' + opt('f', '👩 เสียงผู้หญิง') + opt('m', '👨 เสียงผู้ชาย') + '</select></div>' +
+          '<div class="md:col-span-2"><label class="label">ลีลาการอ่าน (ไม่บังคับ)</label><input id="aiStyleIn" class="input" value="' + esc(state.aiStyle) + '" placeholder="เช่น อ่านด้วยน้ำเสียงอบอุ่น เป็นมิตร ชัดเจน"></div>' +
+        '</div>' +
+        '<div class="mt-3 flex flex-wrap gap-2">' +
+          '<button type="button" id="btnAiTtsAll" class="btn bg-violet-500 text-white hover:bg-violet-600 shadow-sm">🎙️ สร้างเสียงทุกฉาก แล้วใส่ขั้นที่ 4</button>' +
+          '<button type="button" id="btnAiTtsMissing" class="btn bg-white text-violet-700 border border-violet-200 hover:bg-violet-50">➕ สร้างเฉพาะฉากที่ยังไม่มีเสียง</button>' +
+          '<button type="button" id="btnAiTtsGo4" class="btn-ghost">ไปขั้นที่ 4 →</button>' +
+        '</div>' +
+        '<div class="text-xs text-slate-500 mt-2">💡 รุ่นฟรีมีโควตาจำกัดต่อนาที/ต่อวัน ถ้าเต็มระบบจะรอแล้วลองใหม่ให้อัตโนมัติ · ไฟล์เสียงหายเมื่อรีเฟรชหน้า กด 📥 เพื่อเก็บไว้</div>' +
+      '</div>';
+  }
+
+  function bindAiTts() {
+    document.addEventListener('change', function (e) {
+      if (e.target.id === 'aiVoiceSel') { state.aiVoice = e.target.value; saveState(); }
+    });
+    document.addEventListener('input', function (e) {
+      if (e.target.id === 'aiStyleIn') { state.aiStyle = e.target.value; saveState(); }
+    });
+    document.addEventListener('click', function (e) {
+      var t = e.target.closest('button'); if (!t) return;
+      if (t.id === 'btnAiTtsKey') openKeyModal();
+      else if (t.id === 'btnAiTtsAll') generateAiVoices(state.scenes.map(function (s) { return s.id; }));
+      else if (t.id === 'btnAiTtsMissing') {
+        var ids = state.scenes.filter(function (s) { return !(media[s.id] && media[s.id].audioUrl); }).map(function (s) { return s.id; });
+        if (!ids.length) { toast('info', 'ทุกฉากมีเสียงแล้ว'); return; }
+        generateAiVoices(ids);
+      } else if (t.id === 'btnAiTtsGo4') goStep(4);
+    });
+  }
+
+  function b64ToBytes(b64) {
+    var bin = atob(b64.replace(/\s+/g, '')), n = bin.length, out = new Uint8Array(n);
+    for (var i = 0; i < n; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function pcmToWav(pcm, sampleRate, channels) {
+    var dataLen = pcm.length - (pcm.length % 2);
+    var buf = new ArrayBuffer(44 + dataLen), v = new DataView(buf);
+    var w = function (o, t) { for (var i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + dataLen, true); w(8, 'WAVE'); w(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, channels, true);
+    v.setUint32(24, sampleRate, true); v.setUint32(28, sampleRate * channels * 2, true);
+    v.setUint16(32, channels * 2, true); v.setUint16(34, 16, true);
+    w(36, 'data'); v.setUint32(40, dataLen, true);
+    new Uint8Array(buf, 44).set(pcm.subarray(0, dataLen));
+    return new Blob([buf], { type: 'audio/wav' });
+  }
+
+  // Find base64 audio anywhere in the response (Interactions API or generateContent)
+  function findAudio(obj, depth) {
+    if (!obj || typeof obj !== 'object' || (depth || 0) > 8) return null;
+    var inl = obj.inlineData || obj.inline_data;
+    if (inl && typeof inl.data === 'string') return { data: inl.data, mime: inl.mimeType || inl.mime_type || '' };
+    if (typeof obj.data === 'string' && obj.data.length > 200 && (obj.type === 'audio' || /audio/i.test(obj.mime_type || obj.mimeType || ''))) {
+      return { data: obj.data, mime: obj.mime_type || obj.mimeType || '' };
+    }
+    var keys = Object.keys(obj);
+    for (var i = 0; i < keys.length; i++) {
+      var r = findAudio(obj[keys[i]], (depth || 0) + 1);
+      if (r) return r;
+    }
+    return null;
+  }
+
+  function audioToWavBlob(found) {
+    var bytes = b64ToBytes(found.data);
+    var isRiff = bytes.length > 12 && bytes[0] === 82 && bytes[1] === 73 && bytes[2] === 70 && bytes[3] === 70;
+    if (isRiff) return new Blob([bytes], { type: 'audio/wav' });
+    var m = /rate=(\d+)/i.exec(found.mime || '');
+    return pcmToWav(bytes, m ? Number(m[1]) : 24000, 1);
+  }
+
+  function ttsRequest(ep, key, text, voice, style) {
+    var url, body;
+    if (ep.kind === 'interactions') {
+      url = 'https://generativelanguage.googleapis.com/v1beta/interactions';
+      var part = { type: 'text', text: text };
+      if (style) part.annotations = [{ type: 'speech_metadata', style: style }];
+      body = {
+        model: ep.model,
+        input: [{ type: 'user_input', content: [part] }],
+        response_format: { type: 'audio' },
+        generation_config: { speech_config: [{ voice: voice }] }
+      };
+    } else {
+      url = 'https://generativelanguage.googleapis.com/v1beta/models/' + ep.model + ':generateContent';
+      body = {
+        contents: [{ role: 'user', parts: [{ text: (style ? style + ': ' : '') + text }] }],
+        generationConfig: {
+          responseModalities: ['AUDIO'],
+          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } }
+        }
+      };
+    }
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 120000);
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify(body),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (res) {
+      clearTimeout(timer);
+      return res.text().then(function (t) {
+        var j = null; try { j = JSON.parse(t); } catch (e) { j = null; }
+        if (!res.ok) {
+          var err = new Error('HTTP ' + res.status + ((j && j.error && j.error.message) ? ': ' + j.error.message : ''));
+          err.status = res.status;
+          var rd = /"retryDelay"\s*:\s*"(\d+)/.exec(t);
+          err.retryMs = rd ? Number(rd[1]) * 1000 : 0;
+          throw err;
+        }
+        var found = findAudio(j);
+        if (!found) { var e2 = new Error('ไม่พบข้อมูลเสียงในคำตอบของ AI'); e2.status = 0; throw e2; }
+        return audioToWavBlob(found);
+      });
+    }, function (err) { clearTimeout(timer); throw err; });
+  }
+
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  // Try endpoints (newest first), retry on rate limit
+  function ttsOne(key, text, voice, style, onWait) {
+    var tries = 0;
+    function attempt() {
+      var ep = TTS_ENDPOINTS[ttsEndpointIdx];
+      return ttsRequest(ep, key, text, voice, style).catch(function (err) {
+        var st = err.status;
+        if (st === 401 || st === 403) throw new Error('API Key ไม่ถูกต้องหรือไม่มีสิทธิ์ใช้งาน (' + err.message + ')');
+        if (st === 429 || st === 503 || st === 500) {
+          if (tries++ >= 4) throw err;
+          var wait = Math.min(65000, Math.max(err.retryMs || 0, 8000 * tries));
+          if (onWait) onWait(Math.round(wait / 1000));
+          return sleep(wait).then(attempt);
+        }
+        // model / endpoint not available → try the next one
+        if (ttsEndpointIdx < TTS_ENDPOINTS.length - 1) { ttsEndpointIdx++; return attempt(); }
+        throw err;
+      });
+    }
+    return attempt();
+  }
+
+  function generateAiVoices(ids) {
+    if (aiTtsBusy) { toast('info', 'กำลังสร้างเสียงอยู่ กรุณารอสักครู่'); return; }
+    if (player.running) { toast('warning', 'กรุณาหยุดการเล่นในขั้นที่ 4 ก่อน'); return; }
+    var key = getKey();
+    if (!key) {
+      Swal.fire({ icon: 'info', title: 'ต้องใช้ Gemini API Key', text: 'ใส่ API Key (ฟรี) เพื่อสร้างไฟล์เสียงพากย์ด้วย AI', showCancelButton: true, confirmButtonText: 'ตั้งค่า API Key', cancelButtonText: 'ปิด', confirmButtonColor: '#8b5cf6' })
+        .then(function (r) { if (r.isConfirmed) openKeyModal(); });
+      return;
+    }
+    var list = ids.map(function (id) { return state.scenes[findScene(id)]; }).filter(function (sc) { return sc && str(sc.narration); });
+    if (!list.length) { toast('info', 'ยังไม่มีบทพากย์ให้สร้างเสียง'); return; }
+    var hasExisting = list.some(function (sc) { return media[sc.id] && media[sc.id].audioUrl; });
+    var confirmP = (hasExisting && list.length > 1)
+      ? Swal.fire({ icon: 'question', title: 'สร้างเสียงใหม่ทุกฉาก?', text: 'ฉากที่มีไฟล์เสียงอยู่แล้วจะถูกแทนที่ด้วยเสียง AI', showCancelButton: true, confirmButtonText: 'สร้างใหม่', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#8b5cf6' }).then(function (r) { return r.isConfirmed; })
+      : Promise.resolve(true);
+
+    confirmP.then(function (ok) {
+      if (!ok) return;
+      aiTtsBusy = true;
+      stopSpeaking();
+      var voice = state.aiVoice || 'Kore', style = str(state.aiStyle);
+      var okCount = 0, fails = [], cancelled = false;
+      Swal.fire({
+        title: '🎙️ กำลังสร้างเสียงพากย์...',
+        html: '<div id="aiTtsMsg" class="text-sm text-slate-600">เตรียมพร้อม...</div>' +
+          '<div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden mt-3"><div id="aiTtsBar" class="h-full bg-gradient-to-r from-violet-400 to-sky-400 transition-all" style="width:0%"></div></div>',
+        allowOutsideClick: false, showConfirmButton: false, showCancelButton: true, cancelButtonText: 'หยุด',
+        didOpen: function () { Swal.showLoading(); }
+      }).then(function (r) { if (r.dismiss === Swal.DismissReason.cancel) cancelled = true; });
+      var setMsg = function (t, pct) {
+        var m = document.getElementById('aiTtsMsg'); if (m) m.innerHTML = t;
+        var b = document.getElementById('aiTtsBar'); if (b && pct != null) b.style.width = pct + '%';
+      };
+      var i = 0;
+      function next() {
+        if (cancelled || i >= list.length) return Promise.resolve();
+        var sc = list[i], idx = findScene(sc.id), n = i + 1;
+        setMsg('ฉาก ' + (idx + 1) + ': ' + esc(sc.title) + '<br><span class="text-xs text-slate-400">(' + n + '/' + list.length + ') เสียง ' + esc(voice) + '</span>', (i / list.length) * 100);
+        return ttsOne(key, str(sc.narration), voice, style, function (sec) {
+          setMsg('โควตาเต็มชั่วคราว รอ ' + sec + ' วินาทีแล้วลองใหม่...<br><span class="text-xs text-slate-400">ฉาก ' + (idx + 1) + ' (' + n + '/' + list.length + ')</span>');
+        }).then(function (blob) {
+          return attachAudio(sc, blob, voice).then(function () { okCount++; });
+        }).catch(function (err) {
+          fails.push('ฉาก ' + (idx + 1) + ': ' + (err && err.message ? err.message : err));
+          if (/API Key/.test(String(err && err.message))) cancelled = true;
+        }).then(function () { i++; return next(); });
+      }
+      next().then(function () {
+        aiTtsBusy = false;
+        setMsg('', 100);
+        if (currentStep === 3) renderNarrations();
+        renderAiTtsBox();
+        if (currentStep === 4) renderUploads();
+        var html = 'สร้างเสียงสำเร็จ <b>' + okCount + '/' + list.length + '</b> ฉาก และใส่ลงขั้นที่ 4 แล้ว';
+        if (fails.length) html += '<div class="text-left text-xs text-rose-500 mt-2 break-all">' + fails.map(esc).join('<br>') + '</div>';
+        Swal.fire({
+          icon: fails.length ? (okCount ? 'warning' : 'error') : 'success',
+          title: okCount ? 'สร้างเสียงพากย์แล้ว 🎉' : 'สร้างเสียงไม่สำเร็จ',
+          html: html,
+          showCancelButton: okCount > 0, confirmButtonText: okCount > 0 ? 'ไปขั้นที่ 4 →' : 'ปิด', cancelButtonText: 'อยู่หน้านี้',
+          confirmButtonColor: '#8b5cf6'
+        }).then(function (r) { if (r.isConfirmed && okCount > 0) goStep(4); });
+      });
+    });
+  }
+
+  function attachAudio(sc, blob, voice) {
+    var m = media[sc.id] || (media[sc.id] = {});
+    if (m.audioUrl) { try { URL.revokeObjectURL(m.audioUrl); } catch (e) { /* ignore */ } }
+    var url = URL.createObjectURL(blob);
+    var idx = findScene(sc.id);
+    m.audioUrl = url;
+    m.audioName = 'voice_scene' + (idx + 1) + '_' + voice + '.wav';
+    m.audioDur = 0;
+    m.aiVoice = voice;
+    return getMediaDuration(url, 'audio').then(function (d) {
+      if (media[sc.id] && media[sc.id].audioUrl === url) media[sc.id].audioDur = d;
+    });
   }
 
   /* =========================================================
@@ -1946,6 +2241,7 @@
       var url = URL.createObjectURL(file);
       m[urlKey] = url;
       m[kind + 'Name'] = file.name;
+      if (kind === 'audio') delete m.aiVoice;
       m[kind + 'Dur'] = 0;
       renderUploads();
       getMediaDuration(url, kind === 'video' ? 'video' : 'audio').then(function (d) {
@@ -2461,7 +2757,7 @@
     });
     if (n === 1) syncStep1FromState();
     if (n === 2) renderScenes();
-    if (n === 3) renderNarrations();
+    if (n === 3) { renderNarrations(); renderAiTtsBox(); }
     if (n === 4) { renderUploads(); if (!player.running) drawIdle(); }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
