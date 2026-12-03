@@ -5,6 +5,65 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>HealthFlow AI Studio — สร้างสื่อวิดีโอการ์ตูนสาธารณสุขด้วย Google Flow</title>
 <meta name="description" content="แพลตฟอร์มฟรีสำหรับเจ้าหน้าที่สาธารณสุข สร้างสตอรี่บอร์ด คำสั่ง Google Flow บทพากย์ ซับไตเติล และรวมไฟล์วิดีโอในเว็บได้ทันที">
+<script>
+  /* Temporary-link gate: ?pass=<token> made by link.html. Valid only between its start and end dates (Thai time). */
+  (function () {
+    var token = new URLSearchParams(location.search).get('pass');
+    if (!token) return;
+    var SALT = 'hf-studio-temp-link-v1';
+    var root = document.documentElement;
+    root.style.visibility = 'hidden';
+    function today() { return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' }); }
+    function thDate(iso) { return new Date(iso + 'T12:00:00+07:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Bangkok' }); }
+    function b64dec(s) {
+      s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '=';
+      return decodeURIComponent(Array.prototype.map.call(atob(s), function (c) { return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2); }).join(''));
+    }
+    function sha(t) {
+      return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)).then(function (b) {
+        return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+      });
+    }
+    function domReady() {
+      return new Promise(function (r) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', r); else r(); });
+    }
+    function block(title, msg) {
+      window.__hfLinkBlocked = true;
+      document.title = 'ลิงก์ใช้งานไม่ได้ — HealthFlow AI Studio';
+      document.body.innerHTML =
+        '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(135deg,#f0f9ff,#ecfdf5);font-family:Prompt,Kanit,sans-serif">' +
+        '<div style="max-width:440px;width:100%;background:#fff;border-radius:24px;padding:36px 28px;text-align:center;box-shadow:0 10px 40px rgba(15,23,42,.08)">' +
+        '<div style="font-size:56px;line-height:1">⏰</div>' +
+        '<h1 style="font-size:22px;font-weight:600;color:#0f172a;margin:16px 0 8px">' + title + '</h1>' +
+        '<p style="color:#475569;font-size:15px;line-height:1.7;margin:0">' + msg + '</p>' +
+        '<p style="color:#94a3b8;font-size:13px;margin-top:20px">กรุณาติดต่อผู้ส่งลิงก์เพื่อขอลิงก์ใหม่</p>' +
+        '</div></div>';
+      root.style.visibility = 'visible';
+    }
+    function check(info) {
+      var d = today();
+      if (d < info.s) { block('ลิงก์นี้ยังไม่เปิดใช้งาน', 'เริ่มใช้ได้วันที่ <b>' + thDate(info.s) + '</b>'); return false; }
+      if (d > info.e) { block('ลิงก์นี้หมดอายุแล้ว', 'ลิงก์ใช้ได้ถึงวันที่ <b>' + thDate(info.e) + '</b>'); return false; }
+      return true;
+    }
+    var parts = token.split('.'), info = null;
+    try { info = JSON.parse(b64dec(parts[0] || '')); } catch (e) { info = null; }
+    var sigOk = (info && /^\d{4}-\d{2}-\d{2}$/.test(info.s) && /^\d{4}-\d{2}-\d{2}$/.test(info.e) && window.crypto && crypto.subtle)
+      ? sha(SALT + '|' + parts[0]).then(function (h) { return h.slice(0, 16) === parts[1]; })
+      : Promise.resolve(false);
+    Promise.all([sigOk, domReady()]).then(function (r) {
+      if (!r[0]) { block('ลิงก์ไม่ถูกต้อง', 'ลิงก์นี้ไม่สมบูรณ์หรือถูกแก้ไข'); return; }
+      if (!check(info)) return;
+      var tag = document.createElement('div');
+      tag.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9999;background:#fff;border:1px solid #bae6fd;color:#0369a1;font:500 12px Prompt,sans-serif;padding:6px 12px;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.08)';
+      tag.textContent = '🔗 ลิงก์ชั่วคราว' + (info.n ? ' · ' + info.n : '') + ' · ใช้ได้ถึง ' + thDate(info.e);
+      document.body.appendChild(tag);
+      root.style.visibility = 'visible';
+      // keep checking while the page stays open (e.g. past midnight)
+      setInterval(function () { if (!window.__hfLinkBlocked) check(info); }, 5 * 60 * 1000);
+    }).catch(function () { block('ลิงก์ไม่ถูกต้อง', 'ไม่สามารถตรวจสอบลิงก์ได้'); });
+  })();
+</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3487,6 +3546,7 @@
    * Init
    * ========================================================= */
   function init() {
+    if (window.__hfLinkBlocked) return; // expired/invalid temporary link
     canvas = $('previewCanvas');
     ctx2d = canvas.getContext('2d');
     loadState();

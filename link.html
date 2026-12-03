@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>สร้างลิงก์ชั่วคราว — HealthFlow AI Studio</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔗</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<style>
+  body { font-family: Prompt, Kanit, sans-serif; }
+  .input { width: 100%; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 14px; outline: none; background: #fff; }
+  .input:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56,189,248,.2); }
+  .chip { border: 1px solid #e2e8f0; border-radius: 999px; padding: 6px 14px; font-size: 14px; background: #fff; }
+  .chip:hover { background: #f0f9ff; border-color: #7dd3fc; }
+</style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-sky-50 via-white to-emerald-50 text-slate-700">
+  <main class="max-w-2xl mx-auto px-4 py-10 space-y-6">
+    <div class="flex items-center gap-3">
+      <div class="w-11 h-11 rounded-2xl bg-sky-500 text-white flex items-center justify-center text-2xl">🔗</div>
+      <div>
+        <h1 style="font-family:Kanit" class="text-2xl font-semibold text-slate-800">สร้างลิงก์ชั่วคราว</h1>
+        <p class="text-sm text-slate-500">ลิงก์เข้า HealthFlow AI Studio ที่ใช้ได้เฉพาะช่วงวันที่กำหนด (เวลาประเทศไทย)</p>
+      </div>
+    </div>
+
+    <section class="bg-white rounded-3xl shadow-sm border border-slate-100 p-6 space-y-5">
+      <div>
+        <label class="block text-sm font-medium mb-1" for="inName">ชื่อลิงก์ / กิจกรรม <span class="text-slate-400 font-normal">(ไม่บังคับ แสดงให้ผู้ใช้เห็น)</span></label>
+        <input id="inName" class="input" maxlength="60" placeholder="เช่น อบรม อสม. รพ.สต.บ้านใหม่">
+      </div>
+      <div>
+        <div class="text-sm font-medium mb-2">ใช้ได้</div>
+        <div class="flex flex-wrap gap-2 mb-3">
+          <button type="button" class="chip" data-days="1">วันนี้วันเดียว</button>
+          <button type="button" class="chip" data-days="3">3 วัน</button>
+          <button type="button" class="chip" data-days="7">7 วัน</button>
+          <button type="button" class="chip" data-days="30">30 วัน</button>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-500 mb-1" for="inStart">ตั้งแต่วันที่</label>
+            <input id="inStart" type="date" class="input">
+          </div>
+          <div>
+            <label class="block text-xs text-slate-500 mb-1" for="inEnd">ถึงวันที่ (ใช้ได้ถึง 23:59 น.)</label>
+            <input id="inEnd" type="date" class="input">
+          </div>
+        </div>
+        <p id="rangeInfo" class="text-sm text-sky-700 mt-2"></p>
+      </div>
+      <button id="btnMake" class="w-full rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-medium py-3 shadow-sm">✨ สร้างลิงก์</button>
+
+      <div id="result" class="hidden rounded-2xl bg-emerald-50 border border-emerald-100 p-4 space-y-3">
+        <div class="text-sm font-medium text-emerald-800">ลิงก์ของคุณ</div>
+        <input id="outLink" class="input font-mono text-xs" readonly>
+        <div class="flex flex-wrap gap-2">
+          <button id="btnCopy" class="rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 text-sm">📋 คัดลอกลิงก์</button>
+          <a id="btnOpen" target="_blank" rel="noopener" class="rounded-xl bg-white border border-slate-200 hover:bg-slate-50 px-4 py-2 text-sm">↗️ ทดลองเปิด</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-3xl shadow-sm border border-slate-100 p-6">
+      <div class="flex items-center justify-between mb-3">
+        <h2 style="font-family:Kanit" class="font-semibold text-slate-800">ลิงก์ที่เคยสร้าง <span class="text-xs text-slate-400 font-normal">(เก็บไว้ในเบราว์เซอร์นี้)</span></h2>
+        <button id="btnClearHist" class="text-xs text-rose-500 hover:underline">ล้างรายการ</button>
+      </div>
+      <div id="hist" class="space-y-2 text-sm"></div>
+    </section>
+
+    <p class="text-xs text-slate-400 leading-relaxed">
+      หมายเหตุ: เว็บนี้เป็นเว็บแบบ static การหมดอายุจึงตรวจที่เบราว์เซอร์ของผู้ใช้ เหมาะกับการแจกลิงก์ในงานอบรมหรือกิจกรรม แต่ไม่ใช่ระบบรักษาความปลอดภัยเต็มรูปแบบ
+      · <a href="./" class="underline">กลับหน้าหลัก</a>
+    </p>
+  </main>
+
+<script>
+(function () {
+  var SALT = 'hf-studio-temp-link-v1';   // must match the gate in index.html
+  var HIST_KEY = 'hf_temp_links_v1';
+  function $(id) { return document.getElementById(id); }
+  function today() { return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' }); }
+  function addDays(iso, n) { var d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function thDate(iso) { return new Date(iso + 'T12:00:00+07:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Bangkok' }); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function b64enc(s) {
+    return btoa(encodeURIComponent(s).replace(/%([0-9A-F]{2})/g, function (_, h) { return String.fromCharCode(parseInt(h, 16)); }))
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function sha(t) {
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)).then(function (b) {
+      return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    });
+  }
+  function baseUrl() { return location.href.replace(/[?#].*$/, '').replace(/link\.html$/, ''); }
+  function loadHist() { try { return JSON.parse(localStorage.getItem(HIST_KEY)) || []; } catch (e) { return []; } }
+  function saveHist(h) { try { localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(0, 50))); } catch (e) { /* ignore */ } }
+
+  function setRange(days) {
+    var t = today();
+    $('inStart').value = t;
+    $('inEnd').value = addDays(t, days - 1);
+    updateInfo();
+  }
+  function updateInfo() {
+    var s = $('inStart').value, e = $('inEnd').value;
+    if (!s || !e) { $('rangeInfo').textContent = ''; return; }
+    if (e < s) { $('rangeInfo').innerHTML = '<span class="text-rose-500">⚠️ วันสิ้นสุดต้องไม่ก่อนวันเริ่ม</span>'; return; }
+    var n = Math.round((new Date(e) - new Date(s)) / 864e5) + 1;
+    $('rangeInfo').textContent = '📅 ใช้ได้ ' + thDate(s) + (s === e ? ' (วันเดียว)' : ' – ' + thDate(e) + ' (' + n + ' วัน)');
+  }
+
+  function renderHist() {
+    var h = loadHist(), t = today();
+    if (!h.length) { $('hist').innerHTML = '<p class="text-slate-400">ยังไม่มี</p>'; return; }
+    $('hist').innerHTML = h.map(function (x, i) {
+      var st = t > x.e ? ['หมดอายุ', 'bg-slate-100 text-slate-500'] : t < x.s ? ['ยังไม่เริ่ม', 'bg-amber-50 text-amber-700'] : ['ใช้งานได้', 'bg-emerald-50 text-emerald-700'];
+      return '<div class="flex flex-wrap items-center gap-2 border border-slate-100 rounded-xl p-3">' +
+        '<span class="text-xs rounded-full px-2 py-0.5 ' + st[1] + '">' + st[0] + '</span>' +
+        '<span class="font-medium">' + esc(x.n || 'ไม่มีชื่อ') + '</span>' +
+        '<span class="text-slate-500 text-xs">' + thDate(x.s) + (x.s === x.e ? '' : ' – ' + thDate(x.e)) + '</span>' +
+        '<button class="ml-auto text-sky-600 text-xs hover:underline" data-copy="' + i + '">คัดลอก</button></div>';
+    }).join('');
+  }
+
+  function copy(text) {
+    var done = function () { Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'คัดลอกลิงก์แล้ว', showConfirmButton: false, timer: 1800 }); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+    else fallback();
+    function fallback() { $('outLink').value = text; $('outLink').select(); try { document.execCommand('copy'); done(); } catch (e) { /* ignore */ } }
+  }
+
+  function make() {
+    var s = $('inStart').value, e = $('inEnd').value, n = $('inName').value.trim();
+    if (!s || !e) { Swal.fire({ icon: 'warning', title: 'กรุณาเลือกวันที่', confirmButtonColor: '#0ea5e9' }); return; }
+    if (e < s) { Swal.fire({ icon: 'warning', title: 'วันสิ้นสุดต้องไม่ก่อนวันเริ่ม', confirmButtonColor: '#0ea5e9' }); return; }
+    if (e < today()) { Swal.fire({ icon: 'warning', title: 'วันสิ้นสุดผ่านไปแล้ว', text: 'ลิงก์จะใช้ไม่ได้ทันที', confirmButtonColor: '#0ea5e9' }); return; }
+    var payload = { s: s, e: e }; if (n) payload.n = n;
+    var p = b64enc(JSON.stringify(payload));
+    sha(SALT + '|' + p).then(function (h) {
+      var url = baseUrl() + '?pass=' + p + '.' + h.slice(0, 16);
+      $('outLink').value = url; $('btnOpen').href = url;
+      $('result').classList.remove('hidden');
+      var hist = loadHist(); hist.unshift({ n: n, s: s, e: e, url: url, at: Date.now() }); saveHist(hist); renderHist();
+      copy(url);
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-days]'), function (b) {
+    b.addEventListener('click', function () { setRange(Number(b.getAttribute('data-days'))); });
+  });
+  $('inStart').addEventListener('change', updateInfo);
+  $('inEnd').addEventListener('change', updateInfo);
+  $('btnMake').addEventListener('click', make);
+  $('btnCopy').addEventListener('click', function () { copy($('outLink').value); });
+  $('hist').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-copy]'); if (!b) return;
+    var x = loadHist()[Number(b.getAttribute('data-copy'))]; if (x) copy(x.url);
+  });
+  $('btnClearHist').addEventListener('click', function () { saveHist([]); renderHist(); });
+  setRange(7);
+  renderHist();
+})();
+</script>
+</body>
+</html>
