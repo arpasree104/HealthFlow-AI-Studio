@@ -1,0 +1,1979 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HealthFlow AI Studio — สร้างสื่อวิดีโอการ์ตูนสาธารณสุขด้วย Google Flow</title>
+<meta name="description" content="แพลตฟอร์มฟรีสำหรับเจ้าหน้าที่สาธารณสุข สร้างสตอรี่บอร์ด คำสั่ง Google Flow บทพากย์ ซับไตเติล และรวมไฟล์วิดีโอในเว็บได้ทันที">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Prompt', 'Kanit', 'sans-serif'],
+          kanit: ['Kanit', 'Prompt', 'sans-serif']
+        }
+      }
+    }
+  };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<style type="text/tailwindcss">
+  @layer components {
+    .card { @apply bg-white rounded-2xl shadow-sm border border-sky-100 p-5 md:p-6; }
+    .label { @apply block text-sm font-medium text-slate-600 mb-1; }
+    .input { @apply w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-300 focus:border-sky-300 transition; }
+    .btn { @apply inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 font-medium transition active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed; }
+    .btn-sky { @apply btn bg-sky-500 text-white hover:bg-sky-600 shadow-sm; }
+    .btn-green { @apply btn bg-emerald-500 text-white hover:bg-emerald-600 shadow-sm; }
+    .btn-soft { @apply btn bg-sky-50 text-sky-700 hover:bg-sky-100 border border-sky-100; }
+    .btn-mint { @apply btn bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-100; }
+    .btn-ghost { @apply btn bg-white text-slate-600 hover:bg-slate-50 border border-slate-200; }
+    .btn-red { @apply btn bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-100; }
+    .pill { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium; }
+    .h-title { @apply font-kanit text-xl md:text-2xl font-semibold text-slate-800; }
+  }
+</style>
+<style>
+  html { scroll-behavior: smooth; }
+  body { font-family: 'Prompt', 'Kanit', sans-serif; }
+  .bg-app { background: linear-gradient(180deg, #f0f9ff 0%, #f0fdf4 55%, #ffffff 100%); }
+  .style-card.active { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56,189,248,.25); background: #f0f9ff; }
+  .count-pill.active { background: #0ea5e9; color: #fff; border-color: #0ea5e9; }
+  .step-btn .step-num { transition: all .2s; }
+  .step-btn.active .step-num { background: linear-gradient(135deg,#38bdf8,#34d399); color:#fff; border-color: transparent; }
+  .step-btn.active .step-text { color: #0369a1; font-weight: 600; }
+  .step-btn.done .step-num { background:#d1fae5; color:#047857; border-color:#a7f3d0; }
+  canvas#previewCanvas { width: 100%; height: auto; aspect-ratio: 16/9; background: #0f172a; border-radius: 1rem; display:block; }
+  .swal2-popup { font-family: 'Prompt', sans-serif !important; border-radius: 1.25rem !important; }
+  textarea { resize: vertical; }
+  .fade-in { animation: fadeIn .25s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: none; } }
+  .dot { width: 10px; height: 10px; border-radius: 9999px; display:inline-block; }
+  .dot-yellow { background:#facc15; box-shadow:0 0 0 3px rgba(250,204,21,.25); }
+  .dot-green { background:#22c55e; box-shadow:0 0 0 3px rgba(34,197,94,.25); }
+</style>
+</head>
+<body class="bg-app min-h-screen text-slate-700">
+
+<!-- ===================== NAVBAR ===================== -->
+<nav class="sticky top-0 z-40 bg-white/85 backdrop-blur border-b border-sky-100">
+  <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3 justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-400 to-emerald-400 flex items-center justify-center text-white text-xl shadow">🎬</div>
+      <div>
+        <div class="font-kanit font-semibold text-lg leading-tight text-slate-800">HealthFlow <span class="text-sky-500">AI</span> Studio</div>
+        <div class="text-xs text-slate-500">สร้างสื่อวิดีโอการ์ตูนสาธารณสุขด้วย Google Flow — ฟรี</div>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="btnLoadSample" class="btn-mint text-sm">✨ โหลดตัวอย่างงานสาธารณสุข</button>
+      <button id="btnApiKey" class="btn-ghost text-sm">
+        <span id="apiDot" class="dot dot-yellow"></span>
+        <span>ตั้งค่า Gemini API Key</span>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<main class="max-w-6xl mx-auto px-4 py-6">
+
+  <!-- ===================== STEPPER ===================== -->
+  <div class="card mb-6 !p-3 md:!p-4">
+    <div id="stepper" class="grid grid-cols-2 md:grid-cols-4 gap-2">
+      <button class="step-btn flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-sky-50 text-left" data-step="1">
+        <span class="step-num w-9 h-9 shrink-0 rounded-full border border-sky-200 bg-white flex items-center justify-center font-semibold text-sky-600">1</span>
+        <span class="step-text text-sm text-slate-600 leading-tight">หัวข้อ สไตล์<br class="hidden md:block"> & ตัวละคร</span>
+      </button>
+      <button class="step-btn flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-sky-50 text-left" data-step="2">
+        <span class="step-num w-9 h-9 shrink-0 rounded-full border border-sky-200 bg-white flex items-center justify-center font-semibold text-sky-600">2</span>
+        <span class="step-text text-sm text-slate-600 leading-tight">สตอรี่บอร์ด<br class="hidden md:block"> & คำสั่ง Flow</span>
+      </button>
+      <button class="step-btn flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-sky-50 text-left" data-step="3">
+        <span class="step-num w-9 h-9 shrink-0 rounded-full border border-sky-200 bg-white flex items-center justify-center font-semibold text-sky-600">3</span>
+        <span class="step-text text-sm text-slate-600 leading-tight">บทพากย์<br class="hidden md:block"> & ซับไตเติล</span>
+      </button>
+      <button class="step-btn flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-sky-50 text-left" data-step="4">
+        <span class="step-num w-9 h-9 shrink-0 rounded-full border border-sky-200 bg-white flex items-center justify-center font-semibold text-sky-600">4</span>
+        <span class="step-text text-sm text-slate-600 leading-tight">รวมไฟล์<br class="hidden md:block"> & ส่งออกวิดีโอ</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================== STEP 1 ===================== -->
+  <section id="step1" class="step-section fade-in space-y-6">
+    <div class="card">
+      <div class="flex items-center gap-2 mb-4">
+        <span class="text-2xl">📝</span>
+        <h2 class="h-title">ขั้นที่ 1: หัวข้อ สไตล์ และตัวละครหลัก</h2>
+      </div>
+      <div class="grid md:grid-cols-2 gap-4">
+        <div class="md:col-span-2">
+          <label class="label" for="inTopic">หัวข้อวิดีโอ (Topic) <span class="text-rose-500">*</span></label>
+          <input id="inTopic" class="input text-lg" placeholder="เช่น การป้องกันไข้เลือดออกในชุมชน, ลดหวาน มัน เค็ม ห่างไกล NCDs">
+        </div>
+        <div>
+          <label class="label" for="inAudience">กลุ่มเป้าหมาย</label>
+          <select id="inAudience" class="input">
+            <option value="staff">เจ้าหน้าที่สาธารณสุข / อสม.</option>
+            <option value="public">ประชาชนทั่วไป</option>
+            <option value="elderly">ผู้สูงอายุ</option>
+            <option value="students">เด็กนักเรียน</option>
+          </select>
+        </div>
+        <div>
+          <span class="label">จำนวนฉาก</span>
+          <div id="countPills" class="flex gap-2">
+            <button type="button" class="count-pill btn-ghost flex-1" data-count="4">4 ฉาก</button>
+            <button type="button" class="count-pill btn-ghost flex-1" data-count="6">6 ฉาก</button>
+            <button type="button" class="count-pill btn-ghost flex-1" data-count="8">8 ฉาก</button>
+          </div>
+        </div>
+        <div class="md:col-span-2">
+          <span class="label">รายละเอียดหลัก 3 ประเด็น <span class="text-slate-400 font-normal">(เว้นว่างได้ ให้ AI คิดให้)</span></span>
+          <div class="grid md:grid-cols-3 gap-3">
+            <input class="input point-input" data-i="0" placeholder="ประเด็นที่ 1">
+            <input class="input point-input" data-i="1" placeholder="ประเด็นที่ 2">
+            <input class="input point-input" data-i="2" placeholder="ประเด็นที่ 3">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="flex items-center gap-2 mb-4">
+        <span class="text-2xl">🎨</span>
+        <h3 class="font-kanit text-lg font-semibold text-slate-800">เลือกสไตล์ภาพ</h3>
+      </div>
+      <div id="styleCards" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+    </div>
+
+    <div class="card">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">🧑‍⚕️</span>
+          <h3 class="font-kanit text-lg font-semibold text-slate-800">Character Lock — ล็อกหน้าตาตัวละครหลัก</h3>
+        </div>
+        <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+          <input id="inCharEnabled" type="checkbox" class="w-5 h-5 accent-sky-500">
+          <span class="text-sm font-medium text-slate-600">เปิดใช้ตัวละครหลัก</span>
+        </label>
+      </div>
+      <p class="text-sm text-slate-500 mb-4">แนะนำให้กรอกเป็น <b>ภาษาอังกฤษ</b> เพื่อให้ Google Flow สร้างตัวละครหน้าตาเหมือนเดิมทุกฉาก (ข้อความนี้จะถูกแทรกในคำสั่งสร้างรูปทุกฉากที่ติ๊ก “มีตัวคุณในฉากนี้”)</p>
+      <div id="charFields" class="grid md:grid-cols-3 gap-3">
+        <div>
+          <label class="label" for="inCharRole">บทบาท / เพศ / วัย</label>
+          <input id="inCharRole" class="input" placeholder="Thai female public health officer, early 30s">
+        </div>
+        <div>
+          <label class="label" for="inCharLook">ทรงผม / ใบหน้า</label>
+          <input id="inCharLook" class="input" placeholder="shoulder-length black hair, round friendly face, warm smile">
+        </div>
+        <div>
+          <label class="label" for="inCharOutfit">เครื่องแต่งกาย</label>
+          <input id="inCharOutfit" class="input" placeholder="white public health uniform shirt, light blue lanyard ID card">
+        </div>
+      </div>
+      <div class="mt-4 flex flex-wrap items-center gap-3">
+        <button id="btnCopyCharPrompt" class="btn-soft">📋 คัดลอกคำสั่งสร้างตัวการ์ตูนต้นแบบ</button>
+        <span class="text-xs text-slate-500">นำไปสร้างรูปตัวละครเต็มตัวพื้นหลังขาวใน Google Flow แล้วบันทึกเป็น <b>Ingredients</b> เพื่อใช้อ้างอิงทุกฉาก</span>
+      </div>
+    </div>
+
+    <div class="card bg-gradient-to-r from-sky-50 to-emerald-50 flex flex-col md:flex-row items-center justify-between gap-4">
+      <div>
+        <div class="font-kanit text-lg font-semibold text-slate-800">พร้อมแล้ว? ให้ AI ช่วยคิดสตอรี่บอร์ดเลย</div>
+        <div class="text-sm text-slate-500" id="aiModeHint">ยังไม่ได้ใส่ API Key — ระบบจะใช้ Smart Template สร้างสตอรี่บอร์ดให้อัตโนมัติ</div>
+      </div>
+      <button id="btnGenerate" class="btn-sky text-lg px-6 py-3">🚀 สร้างสตอรี่บอร์ด & คำสั่ง Google Flow</button>
+    </div>
+  </section>
+
+  <!-- ===================== STEP 2 ===================== -->
+  <section id="step2" class="step-section hidden fade-in space-y-6">
+    <div class="card">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">🎞️</span>
+          <h2 class="h-title">ขั้นที่ 2: สตอรี่บอร์ด & คำสั่ง Google Flow</h2>
+        </div>
+        <div id="progressSummary" class="flex flex-wrap gap-2 text-sm"></div>
+      </div>
+      <div class="mt-4 grid md:grid-cols-2 gap-3 text-sm">
+        <div class="rounded-xl bg-sky-50 border border-sky-100 p-3">
+          <div class="font-semibold text-sky-700 mb-1">🖼️ ขั้นตอนที่ 1 — สร้างรูปนิ่ง</div>
+          <div class="text-slate-600">กดปุ่มสีฟ้าเพื่อคัดลอกคำสั่ง ไปวางใน Google Flow (โหมดสร้างรูป / Ingredients) แนบรูปตัวละครต้นแบบ แล้วสร้างรูปฉากสัดส่วน 16:9</div>
+        </div>
+        <div class="rounded-xl bg-emerald-50 border border-emerald-100 p-3">
+          <div class="font-semibold text-emerald-700 mb-1">🎬 ขั้นตอนที่ 2 — สร้างคลิปวิดีโอ</div>
+          <div class="text-slate-600">ใช้รูปที่ได้เป็นเฟรมเริ่มต้น (Frames to Video) แล้วกดปุ่มสีเขียวเพื่อคัดลอกคำสั่งการเคลื่อนไหว จากนั้นดาวน์โหลดคลิปเก็บไว้ใช้ในขั้นที่ 4</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="sceneList" class="space-y-5"></div>
+
+    <div id="sceneEmpty" class="card text-center hidden">
+      <div class="text-5xl mb-2">🗂️</div>
+      <div class="font-kanit text-lg text-slate-700">ยังไม่มีสตอรี่บอร์ด</div>
+      <div class="text-sm text-slate-500 mb-4">กลับไปขั้นที่ 1 เพื่อสร้าง หรือกด “โหลดตัวอย่างงานสาธารณสุข” ที่แถบด้านบน</div>
+      <button class="btn-sky" data-goto="1">← ไปขั้นที่ 1</button>
+    </div>
+
+    <div class="flex flex-wrap justify-between gap-3">
+      <div class="flex gap-2">
+        <button class="btn-ghost" data-goto="1">← ย้อนกลับ</button>
+        <button id="btnAddScene" class="btn-mint">➕ เพิ่มฉาก</button>
+      </div>
+      <button class="btn-sky" data-goto="3">ถัดไป: บทพากย์ & ซับ →</button>
+    </div>
+  </section>
+
+  <!-- ===================== STEP 3 ===================== -->
+  <section id="step3" class="step-section hidden fade-in space-y-6">
+    <div class="card">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">🎙️</span>
+          <h2 class="h-title">ขั้นที่ 3: บทพากย์ & ไฟล์ซับไตเติล</h2>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btnCopyAllNarr" class="btn-soft">📋 คัดลอกบทพากย์ทั้งหมด</button>
+          <button id="btnDownloadSrt3" class="btn-green">📥 ดาวน์โหลดไฟล์ซับ (.SRT)</button>
+        </div>
+      </div>
+      <p class="text-sm text-slate-500">ไฟล์ .SRT จะคำนวณเวลาอัตโนมัติ <b>ฉากละ 10 วินาที</b> · แก้ไขบทพากย์ได้ที่ขั้นที่ 2</p>
+      <div id="narrList" class="mt-4 space-y-3"></div>
+    </div>
+
+    <div class="card">
+      <div class="flex items-center gap-2 mb-3">
+        <span class="text-2xl">💡</span>
+        <h3 class="font-kanit text-lg font-semibold text-slate-800">วิธีสร้างเสียงพากย์ภาษาไทยฟรี</h3>
+      </div>
+      <div class="grid md:grid-cols-3 gap-3 text-sm">
+        <div class="rounded-xl border border-sky-100 bg-sky-50/60 p-4">
+          <div class="font-semibold text-sky-700 mb-1">1) Google AI Studio (Gemini TTS)</div>
+          <ol class="list-decimal ml-4 space-y-1 text-slate-600">
+            <li>เปิด <a class="text-sky-600 underline" href="https://aistudio.google.com/generate-speech" target="_blank" rel="noopener">aistudio.google.com</a> เมนู Generate Speech</li>
+            <li>วางบทพากย์ทีละฉาก เลือกเสียงที่ชอบ</li>
+            <li>กดสร้างแล้วดาวน์โหลดไฟล์เสียง (.wav)</li>
+          </ol>
+        </div>
+        <div class="rounded-xl border border-emerald-100 bg-emerald-50/60 p-4">
+          <div class="font-semibold text-emerald-700 mb-1">2) CapCut Text-to-Speech</div>
+          <ol class="list-decimal ml-4 space-y-1 text-slate-600">
+            <li>สร้างโปรเจกต์ใหม่ เพิ่มข้อความ (Text)</li>
+            <li>วางบทพากย์ เลือก “ข้อความเป็นเสียง”</li>
+            <li>เลือกเสียงภาษาไทย แล้ว Export เป็นไฟล์เสียง</li>
+          </ol>
+        </div>
+        <div class="rounded-xl border border-amber-100 bg-amber-50/60 p-4">
+          <div class="font-semibold text-amber-700 mb-1">3) อัดเสียงเอง</div>
+          <ol class="list-decimal ml-4 space-y-1 text-slate-600">
+            <li>ใช้แอปบันทึกเสียงในมือถือ ในห้องเงียบ</li>
+            <li>อ่านช้า ๆ ชัด ๆ ฉากละ 8–10 วินาที</li>
+            <li>บันทึกแยกไฟล์ทีละฉาก (.mp3 / .m4a / .wav)</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex justify-between gap-3">
+      <button class="btn-ghost" data-goto="2">← ย้อนกลับ</button>
+      <button class="btn-sky" data-goto="4">ถัดไป: รวมไฟล์วิดีโอ →</button>
+    </div>
+  </section>
+
+  <!-- ===================== STEP 4 ===================== -->
+  <section id="step4" class="step-section hidden fade-in space-y-6">
+    <div class="card">
+      <div class="flex items-center gap-2 mb-2">
+        <span class="text-2xl">🧩</span>
+        <h2 class="h-title">ขั้นที่ 4: รวมวิดีโอ + เสียงพากย์ + ซับไตเติล ในเว็บ</h2>
+      </div>
+      <p class="text-sm text-slate-500">อัปโหลดคลิปจาก Google Flow และไฟล์เสียงพากย์ของแต่ละฉาก แล้วกดรวมไฟล์ — ประมวลผลในเครื่องของคุณ 100% ไม่มีการอัปโหลดขึ้นเซิร์ฟเวอร์ (ไฟล์จะไม่ถูกบันทึกเมื่อรีเฟรชหน้า)</p>
+    </div>
+
+    <div class="grid lg:grid-cols-5 gap-6">
+      <div class="lg:col-span-2 space-y-3">
+        <div class="card !p-4">
+          <div class="font-semibold text-slate-700 mb-2">⚙️ ตัวเลือก</div>
+          <label class="flex items-start gap-2 cursor-pointer select-none mb-2">
+            <input id="optMute" type="checkbox" class="w-5 h-5 mt-0.5 accent-sky-500" checked>
+            <span class="text-sm">ปิดเสียงต้นฉบับของคลิปวิดีโอ <span class="text-slate-400">(Mute original clip)</span></span>
+          </label>
+          <label class="flex items-start gap-2 cursor-pointer select-none">
+            <input id="optSubs" type="checkbox" class="w-5 h-5 mt-0.5 accent-sky-500" checked>
+            <span class="text-sm">แสดงซับไตเติลภาษาไทยด้านล่างจอ</span>
+          </label>
+        </div>
+        <div id="uploadList" class="space-y-3 max-h-[720px] overflow-y-auto pr-1"></div>
+      </div>
+
+      <div class="lg:col-span-3 space-y-4">
+        <div class="card !p-4">
+          <canvas id="previewCanvas" width="1280" height="720"></canvas>
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            <button id="btnPlay" class="btn-sky">▶️ เล่นพรีวิวทั้งเรื่อง</button>
+            <button id="btnStop" class="btn-ghost">⏹️ หยุด</button>
+            <span id="timeInfo" class="text-sm text-slate-500 ml-auto">ความยาวรวม: 00:00</span>
+          </div>
+          <div id="renderBox" class="hidden mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+            <div class="flex items-center justify-between text-sm mb-2">
+              <span class="font-semibold text-emerald-700" id="renderLabel">กำลังรวมไฟล์...</span>
+              <span id="renderPct" class="font-semibold text-emerald-700">0%</span>
+            </div>
+            <div class="w-full h-3 bg-white rounded-full overflow-hidden border border-emerald-100">
+              <div id="renderBar" class="h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all" style="width:0%"></div>
+            </div>
+            <div class="text-xs text-emerald-700 mt-2">⚠️ กำลังรวมไฟล์ กรุณาเปิดหน้านี้ค้างไว้จนกว่าจะครบ 100% (อย่าสลับแท็บหรือย่อหน้าต่าง)</div>
+          </div>
+        </div>
+        <div class="card !p-4 space-y-3">
+          <button id="btnExport" class="btn-green w-full text-lg py-3">🎬 รวมไฟล์และดาวน์โหลดวิดีโอ</button>
+          <div class="grid sm:grid-cols-2 gap-2">
+            <button id="btnDownloadTxt" class="btn-soft">📄 ดาวน์โหลดแผนงานสตอรี่บอร์ด (.TXT)</button>
+            <button id="btnDownloadSrt4" class="btn-mint">💬 ดาวน์โหลดซับไตเติล (.SRT)</button>
+          </div>
+          <p class="text-xs text-slate-500">ไฟล์จะออกเป็น .mp4 หากเบราว์เซอร์รองรับ (Chrome/Edge รุ่นใหม่) หรือ .webm · การรวมไฟล์ใช้เวลาเท่ากับความยาววิดีโอจริง · ซับไตเติลที่ดาวน์โหลดจากขั้นนี้ใช้เวลาจริงของแต่ละฉาก (ถ้ามีไฟล์)</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex justify-start">
+      <button class="btn-ghost" data-goto="3">← ย้อนกลับ</button>
+    </div>
+  </section>
+</main>
+
+<footer class="text-center text-xs text-slate-400 py-8">
+  HealthFlow AI Studio · เครื่องมือฟรีเพื่อการเรียนรู้ของบุคลากรสาธารณสุข · API Key เก็บเฉพาะในเบราว์เซอร์ของคุณ
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================
+   * Constants
+   * ========================================================= */
+  var LS_KEY = 'hf_gemini_api_key';
+  var LS_STATE = 'hf_state_v1';
+  var GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+  var CHARS_PER_SEC = 14; // Thai speech approx.
+  var SRT_SCENE_SEC = 10;
+
+  var AUDIENCES = {
+    staff:    { th: 'เจ้าหน้าที่สาธารณสุข / อสม.', en: 'Thai public health workers and village health volunteers' },
+    public:   { th: 'ประชาชนทั่วไป', en: 'Thai villagers and families' },
+    elderly:  { th: 'ผู้สูงอายุ', en: 'Thai elderly people' },
+    students: { th: 'เด็กนักเรียน', en: 'Thai school children in school uniforms' }
+  };
+
+  var STYLES = {
+    pixar: {
+      emoji: '🧸', th: '3D การ์ตูนน่ารัก', en: 'Pixar Style',
+      grad: 'from-sky-200 to-indigo-200',
+      prompt: '3D cartoon animation style, cute Pixar-like characters, soft global illumination, rounded shapes, soft pastel colors, high quality 3D render'
+    },
+    watercolor: {
+      emoji: '🎨', th: 'สีน้ำละมุน', en: 'Soft Watercolor',
+      grad: 'from-rose-100 to-amber-100',
+      prompt: 'soft watercolor illustration, gentle hand-painted textures, pastel palette, delicate paper grain, warm calm atmosphere'
+    },
+    infographic: {
+      emoji: '📊', th: 'อินโฟกราฟิก 2D มินิมอล', en: 'Minimal 2D Infographic',
+      grad: 'from-emerald-100 to-sky-100',
+      prompt: 'flat 2D minimal infographic illustration, clean vector shapes, simple geometric characters, pastel blue and mint green palette, plenty of white space'
+    },
+    chibi: {
+      emoji: '🌈', th: 'การ์ตูน Chibi สดใส', en: 'Bright Chibi',
+      grad: 'from-pink-100 to-yellow-100',
+      prompt: 'bright cheerful chibi cartoon style, big head small body proportions, bold clean outlines, vivid cheerful colors, kawaii expressions'
+    }
+  };
+
+  var DEFAULT_CHAR = {
+    role: 'Thai female public health officer, early 30s',
+    look: 'shoulder-length black hair, round friendly face, big kind eyes, warm smile',
+    outfit: 'white public health uniform shirt, navy blue trousers, light blue lanyard ID card'
+  };
+
+  /* =========================================================
+   * Safe storage helpers
+   * ========================================================= */
+  function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { window.localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  function lsDel(k) { try { window.localStorage.removeItem(k); } catch (e) { /* ignore */ } }
+
+  /* =========================================================
+   * Utilities
+   * ========================================================= */
+  function $(id) { return document.getElementById(id); }
+  function uid() { return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function str(v) { return (v == null) ? '' : String(v).trim(); }
+  function charLen(s) { return Array.from(String(s || '').replace(/\s+/g, ' ').trim()).length; }
+  function estSec(s) { return charLen(s) / CHARS_PER_SEC; }
+  function fmtClock(sec) {
+    sec = Math.max(0, Math.round(sec || 0));
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function fmtSrtTime(sec) {
+    var ms = Math.round(sec * 1000);
+    var h = Math.floor(ms / 3600000); ms -= h * 3600000;
+    var m = Math.floor(ms / 60000); ms -= m * 60000;
+    var s = Math.floor(ms / 1000); ms -= s * 1000;
+    function p(n, l) { n = String(n); while (n.length < l) n = '0' + n; return n; }
+    return p(h, 2) + ':' + p(m, 2) + ':' + p(s, 2) + ',' + p(ms, 3);
+  }
+  function debounce(fn, ms) {
+    var t = null;
+    return function () { var a = arguments; clearTimeout(t); t = setTimeout(function () { fn.apply(null, a); }, ms); };
+  }
+  function slugify(s) {
+    var out = String(s || 'healthflow').replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '_').slice(0, 40);
+    return out || 'healthflow';
+  }
+  function downloadBlob(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = filename; a.style.display = 'none';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 4000);
+  }
+  function downloadText(text, filename) {
+    downloadBlob(new Blob(['﻿' + text], { type: 'text/plain;charset=utf-8' }), filename);
+  }
+
+  var Toast = Swal.mixin({
+    toast: true, position: 'top-end', showConfirmButton: false, timer: 2200, timerProgressBar: true
+  });
+  function toast(icon, title) { Toast.fire({ icon: icon, title: title }); }
+
+  function copyText(text, okMsg) {
+    var done = function () { toast('success', okMsg || 'คัดลอกแล้ว!'); };
+    var fallback = function () {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed'; ta.style.top = '-1000px';
+        document.body.appendChild(ta); ta.select();
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) done(); else throw new Error('copy failed');
+      } catch (e) {
+        Swal.fire({ title: 'คัดลอกด้วยตนเอง', input: 'textarea', inputValue: text, confirmButtonText: 'ปิด' });
+      }
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  /* =========================================================
+   * State
+   * ========================================================= */
+  function defaultState() {
+    return {
+      topic: '',
+      audience: 'staff',
+      sceneCount: 6,
+      points: ['', '', ''],
+      style: 'pixar',
+      charEnabled: true,
+      charRole: DEFAULT_CHAR.role,
+      charLook: DEFAULT_CHAR.look,
+      charOutfit: DEFAULT_CHAR.outfit,
+      scenes: []
+    };
+  }
+  var state = defaultState();
+  var currentStep = 1;
+  var media = {}; // sceneId -> { videoUrl, videoName, videoDur, audioUrl, audioName, audioDur }
+
+  function loadState() {
+    var raw = lsGet(LS_STATE);
+    if (!raw) return;
+    try {
+      var obj = JSON.parse(raw);
+      var d = defaultState();
+      Object.keys(d).forEach(function (k) { if (obj[k] !== undefined) d[k] = obj[k]; });
+      if (!Array.isArray(d.points)) d.points = ['', '', ''];
+      while (d.points.length < 3) d.points.push('');
+      if (!STYLES[d.style]) d.style = 'pixar';
+      if (!AUDIENCES[d.audience]) d.audience = 'staff';
+      if ([4, 6, 8].indexOf(Number(d.sceneCount)) < 0) d.sceneCount = 6;
+      d.sceneCount = Number(d.sceneCount);
+      d.scenes = Array.isArray(d.scenes) ? d.scenes.map(normalizeScene) : [];
+      state = d;
+    } catch (e) { /* ignore broken state */ }
+  }
+  var saveState = debounce(function () {
+    try { lsSet(LS_STATE, JSON.stringify(state)); } catch (e) { /* ignore */ }
+  }, 300);
+
+  function normalizeScene(o) {
+    o = o || {};
+    return {
+      id: str(o.id) || uid(),
+      title: str(o.title) || 'ฉากใหม่',
+      keyword: str(o.keyword),
+      location: str(o.location),
+      action: str(o.action),
+      camera: str(o.camera) || 'Medium shot, eye level',
+      hasChar: (o.hasChar !== undefined) ? !!o.hasChar : (o.hasCharacter !== false),
+      motion: str(o.motion),
+      narration: str(o.narration),
+      imgDone: !!o.imgDone,
+      clipDone: !!o.clipDone
+    };
+  }
+
+  /* =========================================================
+   * API Key
+   * ========================================================= */
+  function getKey() { return str(lsGet(LS_KEY)); }
+  function updateKeyStatus() {
+    var has = !!getKey();
+    var dot = $('apiDot');
+    dot.className = 'dot ' + (has ? 'dot-green' : 'dot-yellow');
+    dot.title = has ? 'เชื่อมต่อ Gemini แล้ว' : 'ยังไม่ได้ใส่ API Key';
+    $('aiModeHint').innerHTML = has
+      ? '🟢 เชื่อมต่อ Gemini แล้ว — AI จะคิดสตอรี่บอร์ดและคำสั่งตามหัวข้อของคุณ'
+      : '🟡 ยังไม่ได้ใส่ API Key — ระบบจะใช้ Smart Template สร้างสตอรี่บอร์ดให้อัตโนมัติ';
+  }
+  function openKeyModal() {
+    var has = !!getKey();
+    Swal.fire({
+      title: '🔑 ตั้งค่า Gemini API Key',
+      html:
+        '<div class="text-left text-sm text-slate-600 space-y-2">' +
+        '<p>สถานะ: ' + (has ? '<span class="text-emerald-600 font-semibold">🟢 เชื่อมต่อแล้ว</span>' : '<span class="text-amber-600 font-semibold">🟡 ยังไม่ได้ใส่คีย์</span>') + '</p>' +
+        '<p>รับคีย์ฟรีได้ที่ <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="text-sky-600 underline font-medium">Google AI Studio → Get API key</a></p>' +
+        '<p class="text-xs text-slate-400">คีย์จะถูกเก็บไว้ใน localStorage ของเบราว์เซอร์นี้เท่านั้น ไม่ส่งไปที่ใดนอกจาก Google Gemini API</p>' +
+        '</div>',
+      input: 'password',
+      inputPlaceholder: has ? '•••••••••• (ใส่คีย์ใหม่เพื่อแทนที่)' : 'วาง API Key ที่นี่ (ขึ้นต้นด้วย AIza...)',
+      inputAttributes: { autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' },
+      showCancelButton: true,
+      showDenyButton: has,
+      confirmButtonText: '💾 บันทึก',
+      denyButtonText: '🗑️ ลบคีย์',
+      cancelButtonText: 'ยกเลิก',
+      confirmButtonColor: '#0ea5e9',
+      denyButtonColor: '#f43f5e',
+      preConfirm: function (v) {
+        v = str(v);
+        if (!v) { Swal.showValidationMessage('กรุณาวาง API Key'); return false; }
+        if (v.length < 20) { Swal.showValidationMessage('รูปแบบคีย์ไม่ถูกต้อง'); return false; }
+        return v;
+      }
+    }).then(function (r) {
+      if (r.isConfirmed) {
+        if (lsSet(LS_KEY, r.value)) toast('success', 'บันทึก API Key แล้ว');
+        else Swal.fire('บันทึกไม่ได้', 'เบราว์เซอร์ไม่อนุญาตให้ใช้ localStorage (อาจอยู่ในโหมดไม่ระบุตัวตน)', 'error');
+      } else if (r.isDenied) {
+        lsDel(LS_KEY);
+        toast('info', 'ลบ API Key แล้ว');
+      }
+      updateKeyStatus();
+    });
+  }
+
+  /* =========================================================
+   * Prompt builders
+   * ========================================================= */
+  function charDesc() {
+    var parts = [state.charRole, state.charLook, state.charOutfit].map(str).filter(Boolean);
+    if (!parts.length) parts = [DEFAULT_CHAR.role, DEFAULT_CHAR.look, DEFAULT_CHAR.outfit];
+    return parts.join(', ');
+  }
+  function stylePrompt() { return (STYLES[state.style] || STYLES.pixar).prompt; }
+
+  function buildCharacterPrompt() {
+    return [
+      'Character reference sheet, full-body single character: ' + charDesc() + '.',
+      'Standing straight, front view, relaxed friendly pose, arms at sides, looking at the camera with a warm smile.',
+      'Entire body visible from head to shoes, centered, pure plain white background, soft even studio lighting.',
+      'Art style: ' + stylePrompt() + '.',
+      'Consistent, clean character design suitable for reuse in every scene.',
+      'No text, no letters, no logos, no watermark, no other people, no props cluttering the frame.'
+    ].join(' ');
+  }
+
+  function buildImagePrompt(sc) {
+    var p = [];
+    p.push('Art style: ' + stylePrompt() + '.');
+    if (sc.location) p.push('Location / background: ' + sc.location + '.');
+    if (state.charEnabled && sc.hasChar) {
+      p.push('Main character (keep exactly the same face, hairstyle and outfit as the reference character): ' + charDesc() + '.');
+    }
+    if (sc.action) p.push('Action: ' + sc.action + '.');
+    if (sc.camera) p.push('Camera: ' + sc.camera + '.');
+    p.push('Friendly, positive public health educational mood, soft natural lighting, clean uncluttered composition, Thai cultural context.');
+    p.push('Absolutely no text, no letters, no numbers, no captions, no signs with writing, no logos, no watermark.');
+    p.push('Aspect ratio 16:9, horizontal widescreen.');
+    return p.join(' ');
+  }
+
+  function buildVideoPrompt(sc) {
+    var p = [];
+    p.push('Image-to-video: animate this exact reference image.');
+    p.push('Keep the same characters, faces, outfits, art style, colors, lighting and background as the starting frame.');
+    p.push('Motion: ' + (sc.motion || 'gentle natural movement, characters blink and breathe, subtle background motion, slow camera push-in') + '.');
+    p.push('Smooth, natural and gentle animation, about 8 seconds, single continuous shot, no scene cuts.');
+    p.push('Do not add new characters, do not change the character design, no text, no subtitles, no logos appearing.');
+    p.push('Style: ' + (STYLES[state.style] || STYLES.pixar).en + '. 16:9.');
+    return p.join(' ');
+  }
+
+  /* =========================================================
+   * Smart Template Fallback
+   * ========================================================= */
+  function defaultPoints() {
+    return ['รู้จักสาเหตุและความเสี่ยง', 'วิธีป้องกันง่าย ๆ ที่ทำได้ทุกวัน', 'สังเกตอาการและรีบปรึกษาเจ้าหน้าที่'];
+  }
+
+  function makeTemplateScenes() {
+    var topic = str(state.topic) || 'การดูแลสุขภาพในชุมชน';
+    var aud = AUDIENCES[state.audience] || AUDIENCES.staff;
+    var dp = defaultPoints();
+    var pts = [0, 1, 2].map(function (i) { return str(state.points[i]) || dp[i]; });
+    var n = Number(state.sceneCount) || 6;
+
+    var B = {
+      hook: {
+        title: 'เปิดเรื่อง: ' + topic, keyword: 'ชวนสงสัย',
+        location: 'A bright, welcoming Thai sub-district health promoting hospital (community health center) with green plants and pastel walls',
+        action: 'The main character greets the viewer with a warm smile and waves, with ' + aud.en + ' in the background',
+        camera: 'Medium shot, eye level, slight low angle',
+        hasChar: true,
+        motion: 'The character waves hello and smiles, background people move naturally, slow gentle camera push-in',
+        narration: 'สวัสดีค่ะ วันนี้เราจะมาเรียนรู้เรื่อง ' + topic + ' แบบเข้าใจง่าย และนำไปใช้ได้จริงในชีวิตประจำวันกันค่ะ'
+      },
+      cause: {
+        title: 'ทำไมเรื่องนี้สำคัญ', keyword: 'ปัญหาใกล้ตัว',
+        location: 'A typical Thai village house with a wooden porch, family members sitting together',
+        action: aud.en + ' look concerned while discussing a health problem, a simple symbolic warning icon floats above them',
+        camera: 'Wide shot, eye level',
+        hasChar: false,
+        motion: 'People nod and gesture while talking, leaves sway softly in the breeze, slow pan from left to right',
+        narration: 'เรื่อง ' + topic + ' ใกล้ตัวกว่าที่คิด หากไม่ใส่ใจตั้งแต่วันนี้ อาจส่งผลต่อสุขภาพของเราและคนที่เรารักได้'
+      },
+      p1: {
+        title: 'ประเด็นที่ 1: ' + pts[0], keyword: pts[0].slice(0, 24),
+        location: 'A clean, bright consultation room in a Thai community health center with a pictogram board',
+        action: 'The main character explains a key health tip with simple hand gestures and points to a pictogram board showing simple icons',
+        camera: 'Medium close-up, eye level',
+        hasChar: true,
+        motion: 'The character talks and gestures toward the board, icons gently pop and bounce, subtle camera drift',
+        narration: 'เรื่องแรกที่ต้องรู้คือ ' + pts[0] + ' เข้าใจให้ถูกต้อง จะช่วยให้เราดูแลตัวเองได้ดีขึ้น'
+      },
+      p2: {
+        title: 'ประเด็นที่ 2: ' + pts[1], keyword: pts[1].slice(0, 24),
+        location: 'A community meeting hall with village health volunteers sitting in a circle on mats',
+        action: 'The main character demonstrates a practical step while ' + aud.en + ' follow along and practice together',
+        camera: 'Medium wide shot, slightly high angle',
+        hasChar: true,
+        motion: 'Everyone copies the demonstration together with cheerful expressions, slow camera orbit around the group',
+        narration: 'ต่อมาคือ ' + pts[1] + ' ทำได้ง่าย ๆ ทุกวัน เริ่มจากตัวเรา แล้วชวนคนในครอบครัวทำไปด้วยกัน'
+      },
+      p3: {
+        title: 'ประเด็นที่ 3: ' + pts[2], keyword: pts[2].slice(0, 24),
+        location: 'An outdoor community area under a big shady tree with a small health service booth',
+        action: 'The main character kindly checks on a villager and gives an encouraging thumbs-up',
+        camera: 'Medium shot, over-the-shoulder',
+        hasChar: true,
+        motion: 'The character nods reassuringly and gives a thumbs-up, villager smiles back, leaves rustle gently',
+        narration: 'และอย่าลืม ' + pts[2] + ' หากมีข้อสงสัย สามารถสอบถามเจ้าหน้าที่ได้ทุกเมื่อนะคะ'
+      },
+      howto: {
+        title: 'ลงมือทำทีละขั้น', keyword: 'ทำตามได้ทันที',
+        location: 'A cozy Thai home kitchen and living area, bright morning light',
+        action: 'A family follows three simple healthy habits shown as floating step icons (no text), the main character guides them',
+        camera: 'Wide shot, eye level',
+        hasChar: true,
+        motion: 'Step icons appear one by one, family members perform each step happily, smooth slow camera slide',
+        narration: 'ลองทำตามทีละขั้นตอน ค่อย ๆ ปรับทีละนิด ไม่ต้องรีบ ทำต่อเนื่องทุกวันก็เห็นผลได้จริง'
+      },
+      benefit: {
+        title: 'ผลลัพธ์ที่ดีขึ้น', keyword: 'ชุมชนสุขภาพดี',
+        location: 'A sunny Thai village street with green trees, clean surroundings and smiling neighbors',
+        action: 'Healthy, happy ' + aud.en + ' walk, exercise and chat together, full of energy',
+        camera: 'Wide establishing shot, slight low angle',
+        hasChar: false,
+        motion: 'People walk and wave cheerfully, birds fly across the sky, slow crane-up camera move',
+        narration: 'เมื่อทุกคนช่วยกัน สุขภาพของเราก็ดีขึ้น ครอบครัวมีความสุข และชุมชนของเราก็แข็งแรงไปด้วยกัน'
+      },
+      cta: {
+        title: 'ชวนลงมือทำ', keyword: 'เริ่มเลยวันนี้',
+        location: 'In front of a Thai community health center building with a blue sky',
+        action: 'The main character and a group of ' + aud.en + ' smile and give a big thumbs-up toward the viewer',
+        camera: 'Medium wide shot, eye level, centered composition',
+        hasChar: true,
+        motion: 'Everyone raises a thumbs-up and smiles, confetti-like leaves float gently, slow camera pull-back',
+        narration: 'มาร่วมกันใส่ใจเรื่อง ' + topic + ' ตั้งแต่วันนี้ มีข้อสงสัย ปรึกษา รพ.สต. หรือ อสม. ใกล้บ้านได้เลยค่ะ'
+      }
+    };
+
+    var order;
+    if (n <= 4) order = ['hook', 'p1', 'p2', 'cta'];
+    else if (n <= 6) order = ['hook', 'cause', 'p1', 'p2', 'p3', 'cta'];
+    else order = ['hook', 'cause', 'p1', 'p2', 'p3', 'howto', 'benefit', 'cta'];
+
+    if (n <= 4) {
+      B.p2 = Object.assign({}, B.p2, {
+        narration: 'ต่อมาคือ ' + pts[1] + ' และ ' + pts[2] + ' ทำได้ง่าย ๆ ทุกวัน ชวนคนในครอบครัวทำไปด้วยกัน'
+      });
+    }
+    return order.map(function (k) { return normalizeScene(B[k]); });
+  }
+
+  /* =========================================================
+   * Sample (6 scenes) — ระบบเว็บแอปฟรีเพื่องานสาธารณสุข
+   * ========================================================= */
+  function sampleData() {
+    return {
+      topic: 'ระบบเว็บแอปฟรีเพื่องานสาธารณสุข',
+      audience: 'staff',
+      sceneCount: 6,
+      points: ['ลดงานเอกสารด้วยเว็บแอปที่สร้างเองได้ฟรี', 'อสม. บันทึกข้อมูลผ่านมือถือแบบเรียลไทม์', 'แดชบอร์ดช่วยวางแผนดูแลกลุ่มเสี่ยง'],
+      style: 'pixar',
+      charEnabled: true,
+      charRole: 'Thai female public health officer, early 30s',
+      charLook: 'shoulder-length black hair, round friendly face, big kind eyes, warm smile',
+      charOutfit: 'white public health uniform shirt, navy blue trousers, light blue lanyard ID card',
+      scenes: [
+        {
+          title: 'งานเอกสารล้นมือ', keyword: 'ภาระงาน',
+          location: 'A small Thai sub-district health promoting hospital office with stacks of paper files and folders on every shelf',
+          action: 'The main character sits at a cluttered desk looking tired, surrounded by tall piles of paper forms and folders',
+          camera: 'Medium shot, eye level', hasChar: true,
+          motion: 'The character sighs and rubs her forehead, papers flutter gently from a desk fan, slow camera push-in',
+          narration: 'ทุกวันเจ้าหน้าที่สาธารณสุขต้องจัดการเอกสารมากมาย ทั้งแบบฟอร์ม รายงาน และข้อมูลผู้ป่วย จนแทบไม่มีเวลาดูแลประชาชน'
+        },
+        {
+          title: 'ค้นพบเครื่องมือฟรี', keyword: 'AI ช่วยได้',
+          location: 'The same health office, now with a laptop on the desk glowing with a soft light',
+          action: 'The main character opens a laptop and her face lights up with surprise and joy as friendly abstract app icons float out of the screen',
+          camera: 'Close-up, slight low angle', hasChar: true,
+          motion: 'The character opens the laptop, eyes widen with joy, glowing icons float upward and sparkle, gentle camera tilt up',
+          narration: 'แต่วันนี้ เราสามารถสร้างเว็บแอปพลิเคชันไว้ใช้เองได้ฟรี ด้วยเครื่องมือ AI โดยไม่ต้องเขียนโค้ดเป็นเลย'
+        },
+        {
+          title: 'ออกแบบระบบง่าย ๆ', keyword: 'ไม่ต้องเขียนโค้ด',
+          location: 'A bright modern meeting corner in the health center with a large screen showing colorful abstract app layout blocks (no text)',
+          action: 'The main character types on the laptop while simple app screens assemble themselves like building blocks on the big screen',
+          camera: 'Medium wide shot, over-the-shoulder', hasChar: true,
+          motion: 'App blocks slide and snap into place one by one, the character nods happily while typing, smooth slow dolly right',
+          narration: 'เพียงพิมพ์บอกความต้องการเป็นภาษาไทย AI ก็ช่วยออกแบบระบบลงทะเบียน คัดกรอง หรือนัดหมายให้ได้ทันที'
+        },
+        {
+          title: 'อสม. บันทึกข้อมูลผ่านมือถือ', keyword: 'ข้อมูลเรียลไทม์',
+          location: 'A sunny Thai village with wooden houses and coconut trees during a home visit',
+          action: 'A village health volunteer in a green-trimmed vest records an elderly woman\'s blood pressure and taps on a smartphone, small data icons fly toward the health center',
+          camera: 'Medium shot, eye level', hasChar: false,
+          motion: 'The volunteer taps the phone, glowing data particles fly from the phone into the sky toward the distance, the elderly woman smiles, gentle handheld feel',
+          narration: 'อสม. ลงพื้นที่บันทึกข้อมูลผ่านมือถือ ข้อมูลส่งถึง รพ.สต. ทันที ไม่ต้องกรอกซ้ำ ไม่ต้องรอส่งกระดาษอีกต่อไป'
+        },
+        {
+          title: 'แดชบอร์ดช่วยตัดสินใจ', keyword: 'วางแผนแม่นยำ',
+          location: 'The health center office, now tidy and organized, with a large monitor showing colorful charts and a map with dots (no text)',
+          action: 'The main character and a colleague point at the dashboard charts, discussing a plan with confident smiles',
+          camera: 'Medium shot, slight low angle', hasChar: true,
+          motion: 'Charts animate and bars grow upward, map dots gently pulse, both characters point and nod, slow camera arc',
+          narration: 'ข้อมูลทั้งหมดถูกสรุปเป็นกราฟและแดชบอร์ด ช่วยให้วางแผนดูแลกลุ่มเสี่ยงได้รวดเร็วและแม่นยำยิ่งขึ้น'
+        },
+        {
+          title: 'ชวนลงมือทำ', keyword: 'เริ่มเลยวันนี้',
+          location: 'In front of a Thai sub-district health promoting hospital building under a clear blue sky',
+          action: 'The main character stands with village health volunteers and happy villagers, all giving a big thumbs-up toward the viewer',
+          camera: 'Wide shot, eye level, centered composition', hasChar: true,
+          motion: 'Everyone raises a thumbs-up and smiles, leaves float gently in the breeze, slow camera pull-back',
+          narration: 'ลดงานเอกสาร เพิ่มเวลาดูแลประชาชน มาเริ่มสร้างเว็บแอปฟรีเพื่องานสาธารณสุขของเรากันตั้งแต่วันนี้'
+        }
+      ]
+    };
+  }
+
+  /* =========================================================
+   * Gemini
+   * ========================================================= */
+  function buildGeminiPrompt() {
+    var aud = AUDIENCES[state.audience] || AUDIENCES.staff;
+    var st = STYLES[state.style] || STYLES.pixar;
+    var n = Number(state.sceneCount) || 6;
+    var pts = state.points.map(str).filter(Boolean);
+    var lines = [
+      'You are an expert Thai public health communication scriptwriter and a Google Flow (Imagen / Veo) prompt engineer.',
+      'Create a storyboard for a short educational cartoon video.',
+      '',
+      'Topic (Thai): ' + state.topic,
+      'Target audience: ' + aud.th + ' (' + aud.en + ')',
+      'Number of scenes: exactly ' + n,
+      'Key points: ' + (pts.length ? pts.join(' | ') : 'Please decide 3 important, medically accurate key points by yourself.'),
+      'Visual style: ' + st.en + ' (' + st.prompt + ')',
+      'Main character: ' + (state.charEnabled ? charDesc() + ' (described separately, do NOT re-describe their appearance in each scene)' : 'none — use generic Thai people'),
+      '',
+      'Story arc: hook / problem -> key points -> call to action. Health information must be accurate and follow Thai Ministry of Public Health guidance.',
+      '',
+      'Return ONLY a JSON object with this exact shape:',
+      '{"scenes":[{"title":"Thai scene title (short)","keyword":"Thai keyword 2-4 words","location":"English: location / background description","action":"English: what is visible and happening in the image","camera":"English: shot size and angle","hasCharacter":true,"motion":"English: image-to-video motion description, natural and gentle","narration":"Thai voice-over, polite friendly tone, 90-130 Thai characters so it can be spoken in 8-10 seconds"}]}',
+      '',
+      'Rules:',
+      '- location, action, camera, motion MUST be in English. title, keyword, narration MUST be in Thai.',
+      '- Images must not contain any written text, signs with letters, or numbers.',
+      '- Use Thai cultural context (rural health center / รพ.สต., village, อสม. volunteers) when relevant.',
+      '- hasCharacter is true only when the main character appears in the scene.',
+      '- Exactly ' + n + ' scenes.'
+    ];
+    return lines.join('\n');
+  }
+
+  function stripFences(t) {
+    t = String(t || '').trim();
+    t = t.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+    var s = t.indexOf('{'), a = t.indexOf('[');
+    if (s > 0 || a > 0) {
+      var start = (s >= 0 && (a < 0 || s < a)) ? s : a;
+      if (start > 0) t = t.slice(start);
+    }
+    return t;
+  }
+
+  function callGemini(key) {
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 90000);
+    var body = {
+      contents: [{ role: 'user', parts: [{ text: buildGeminiPrompt() }] }],
+      generationConfig: { responseMimeType: 'application/json', temperature: 0.8 }
+    };
+    return fetch(GEMINI_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify(body),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (res) {
+      if (!res.ok) {
+        return res.text().then(function (t) {
+          var msg = 'HTTP ' + res.status;
+          try { var j = JSON.parse(t); if (j && j.error && j.error.message) msg += ': ' + j.error.message; } catch (e) { msg += ': ' + t.slice(0, 160); }
+          throw new Error(msg);
+        });
+      }
+      return res.json();
+    }).then(function (data) {
+      clearTimeout(timer);
+      var parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+      var text = parts.map(function (p) { return p.text || ''; }).join('');
+      if (!text) throw new Error('AI ไม่ได้ส่งข้อมูลกลับมา');
+      var obj = JSON.parse(stripFences(text));
+      var arr = Array.isArray(obj) ? obj : (obj.scenes || obj.storyboard || []);
+      if (!Array.isArray(arr) || !arr.length) throw new Error('รูปแบบข้อมูลจาก AI ไม่ถูกต้อง');
+      return arr.slice(0, 12).map(function (o) { return normalizeScene(o); });
+    }, function (err) {
+      clearTimeout(timer);
+      throw err;
+    });
+  }
+
+  /* =========================================================
+   * Step 1 UI
+   * ========================================================= */
+  function renderStyleCards() {
+    var wrap = $('styleCards');
+    wrap.innerHTML = Object.keys(STYLES).map(function (k) {
+      var s = STYLES[k];
+      return '<button type="button" class="style-card text-left rounded-2xl border-2 border-slate-100 p-3 hover:border-sky-200 transition' + (state.style === k ? ' active' : '') + '" data-style="' + k + '">' +
+        '<div class="h-20 rounded-xl bg-gradient-to-br ' + s.grad + ' flex items-center justify-center text-4xl mb-2">' + s.emoji + '</div>' +
+        '<div class="font-semibold text-slate-700 text-sm">' + esc(s.th) + '</div>' +
+        '<div class="text-xs text-slate-500">' + esc(s.en) + '</div>' +
+        '</button>';
+    }).join('');
+  }
+
+  function syncStep1FromState() {
+    $('inTopic').value = state.topic;
+    $('inAudience').value = state.audience;
+    Array.prototype.forEach.call(document.querySelectorAll('.count-pill'), function (b) {
+      b.classList.toggle('active', Number(b.getAttribute('data-count')) === Number(state.sceneCount));
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.point-input'), function (inp) {
+      inp.value = state.points[Number(inp.getAttribute('data-i'))] || '';
+    });
+    $('inCharEnabled').checked = !!state.charEnabled;
+    $('inCharRole').value = state.charRole;
+    $('inCharLook').value = state.charLook;
+    $('inCharOutfit').value = state.charOutfit;
+    $('charFields').classList.toggle('opacity-50', !state.charEnabled);
+    renderStyleCards();
+  }
+
+  function bindStep1() {
+    $('inTopic').addEventListener('input', function (e) { state.topic = e.target.value; saveState(); });
+    $('inAudience').addEventListener('change', function (e) { state.audience = e.target.value; saveState(); });
+    $('countPills').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-count]'); if (!b) return;
+      state.sceneCount = Number(b.getAttribute('data-count'));
+      syncStep1FromState(); saveState();
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.point-input'), function (inp) {
+      inp.addEventListener('input', function () { state.points[Number(inp.getAttribute('data-i'))] = inp.value; saveState(); });
+    });
+    $('styleCards').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-style]'); if (!b) return;
+      state.style = b.getAttribute('data-style');
+      renderStyleCards(); saveState();
+    });
+    $('inCharEnabled').addEventListener('change', function (e) {
+      state.charEnabled = e.target.checked;
+      $('charFields').classList.toggle('opacity-50', !state.charEnabled);
+      saveState();
+    });
+    $('inCharRole').addEventListener('input', function (e) { state.charRole = e.target.value; saveState(); });
+    $('inCharLook').addEventListener('input', function (e) { state.charLook = e.target.value; saveState(); });
+    $('inCharOutfit').addEventListener('input', function (e) { state.charOutfit = e.target.value; saveState(); });
+    $('btnCopyCharPrompt').addEventListener('click', function () {
+      copyText(buildCharacterPrompt(), 'คัดลอกคำสั่งสร้างตัวการ์ตูนต้นแบบแล้ว!');
+    });
+    $('btnGenerate').addEventListener('click', generateStoryboard);
+  }
+
+  function generateStoryboard() {
+    if (!str(state.topic)) {
+      Swal.fire({ icon: 'warning', title: 'กรุณากรอกหัวข้อวิดีโอ', text: 'เช่น “การป้องกันไข้เลือดออกในชุมชน”', confirmButtonColor: '#0ea5e9' })
+        .then(function () { $('inTopic').focus(); });
+      return;
+    }
+    var proceed = state.scenes.length
+      ? Swal.fire({
+          icon: 'question', title: 'สร้างสตอรี่บอร์ดใหม่?', text: 'สตอรี่บอร์ดเดิม ' + state.scenes.length + ' ฉากจะถูกแทนที่',
+          showCancelButton: true, confirmButtonText: 'สร้างใหม่', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#0ea5e9'
+        }).then(function (r) { return r.isConfirmed; })
+      : Promise.resolve(true);
+
+    proceed.then(function (ok) {
+      if (!ok) return;
+      var key = getKey();
+      if (!key) {
+        applyScenes(makeTemplateScenes());
+        Swal.fire({
+          icon: 'success', title: 'สร้างสตอรี่บอร์ดแล้ว (Smart Template)',
+          html: 'ระบบจัดหัวข้อและประเด็นของคุณลงโครงเรื่อง ' + state.scenes.length + ' ฉากให้แล้ว<br><span class="text-sm text-slate-500">ใส่ Gemini API Key เพื่อให้ AI คิดเนื้อหาเฉพาะเรื่องได้ละเอียดขึ้น</span>',
+          confirmButtonColor: '#0ea5e9'
+        });
+        goStep(2);
+        return;
+      }
+      Swal.fire({
+        title: '🤖 AI กำลังคิดสตอรี่บอร์ด...',
+        html: 'กำลังเขียนบท ' + state.sceneCount + ' ฉาก และคำสั่ง Google Flow<br><span class="text-sm text-slate-500">ใช้เวลาประมาณ 10–40 วินาที</span>',
+        allowOutsideClick: false, didOpen: function () { Swal.showLoading(); }
+      });
+      callGemini(key).then(function (scenes) {
+        applyScenes(scenes);
+        Swal.fire({ icon: 'success', title: 'สร้างสตอรี่บอร์ดด้วย Gemini สำเร็จ!', text: 'ได้ ' + scenes.length + ' ฉาก ตรวจทานและแก้ไขได้ทุกช่อง', timer: 2200, showConfirmButton: false });
+        goStep(2);
+      }).catch(function (err) {
+        applyScenes(makeTemplateScenes());
+        Swal.fire({
+          icon: 'info', title: 'ใช้ Smart Template แทน',
+          html: 'เรียก Gemini ไม่สำเร็จ จึงสร้างสตอรี่บอร์ดจากโครงเรื่องอัตโนมัติให้ใช้งานต่อได้ทันที<br><code class="text-xs text-rose-500 break-all">' + esc(err && err.message ? err.message : err) + '</code>',
+          confirmButtonColor: '#0ea5e9'
+        });
+        goStep(2);
+      });
+    });
+  }
+
+  function applyScenes(scenes) {
+    Object.keys(media).forEach(revokeMedia);
+    media = {};
+    state.scenes = scenes.map(normalizeScene);
+    saveState();
+  }
+
+  function loadSample() {
+    var go = function () {
+      var d = sampleData();
+      Object.keys(media).forEach(revokeMedia);
+      media = {};
+      state = Object.assign(defaultState(), d);
+      state.scenes = d.scenes.map(normalizeScene);
+      saveState();
+      syncStep1FromState();
+      goStep(2);
+      Swal.fire({
+        icon: 'success',
+        title: '✨ โหลดตัวอย่างแล้ว!',
+        html:
+          '<div class="text-left text-sm space-y-2">' +
+          '<p>เรื่อง: <b>ระบบเว็บแอปฟรีเพื่องานสาธารณสุข</b> (6 ฉาก)</p>' +
+          '<p class="font-semibold text-slate-700">วิธีใช้ในห้องอบรม:</p>' +
+          '<ol class="list-decimal ml-5 space-y-1 text-slate-600">' +
+          '<li>ขั้นที่ 1: กด <b>📋 คัดลอกคำสั่งสร้างตัวการ์ตูนต้นแบบ</b> → สร้างตัวละครใน Google Flow แล้วเก็บเป็น Ingredients</li>' +
+          '<li>ขั้นที่ 2: ทุกฉาก กด <b class="text-sky-600">🖼️ 1. คัดลอกคำสั่งสร้างรูป</b> แล้วตามด้วย <b class="text-emerald-600">🎬 2. คัดลอกคำสั่งสร้างวิดีโอ</b></li>' +
+          '<li>ขั้นที่ 3: สร้างเสียงพากย์จากบทของแต่ละฉาก</li>' +
+          '<li>ขั้นที่ 4: อัปโหลดคลิป + เสียง แล้วกด <b>🎬 รวมไฟล์และดาวน์โหลดวิดีโอ</b></li>' +
+          '</ol></div>',
+        confirmButtonText: 'เริ่มเลย!', confirmButtonColor: '#0ea5e9'
+      });
+    };
+    if (state.scenes.length) {
+      Swal.fire({
+        icon: 'question', title: 'โหลดตัวอย่าง?', text: 'ข้อมูลที่กรอกไว้และสตอรี่บอร์ดเดิมจะถูกแทนที่ด้วยตัวอย่าง',
+        showCancelButton: true, confirmButtonText: 'โหลดตัวอย่าง', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#10b981'
+      }).then(function (r) { if (r.isConfirmed) go(); });
+    } else {
+      go();
+    }
+  }
+
+  /* =========================================================
+   * Step 2: Storyboard cards
+   * ========================================================= */
+  function narrBadge(text) {
+    var c = charLen(text), s = estSec(text);
+    var cls = s <= 10 ? 'bg-emerald-50 text-emerald-700' : (s <= 12 ? 'bg-amber-50 text-amber-700' : 'bg-rose-50 text-rose-600');
+    var tip = s < 6 ? ' · สั้นไป' : (s <= 10 ? ' · พอดี' : (s <= 12 ? ' · ค่อนข้างยาว' : ' · ยาวเกินไป'));
+    return '<span class="pill ' + cls + '">' + c + ' ตัวอักษร · ~' + s.toFixed(1) + ' วินาที' + tip + '</span>';
+  }
+
+  function renderScenes() {
+    var list = $('sceneList');
+    var empty = $('sceneEmpty');
+    if (!state.scenes.length) {
+      list.innerHTML = '';
+      empty.classList.remove('hidden');
+      renderProgressSummary();
+      return;
+    }
+    empty.classList.add('hidden');
+    var total = state.scenes.length;
+    list.innerHTML = state.scenes.map(function (sc, i) {
+      var id = sc.id;
+      return '' +
+      '<div class="card fade-in" data-id="' + id + '">' +
+        '<div class="flex flex-wrap items-center justify-between gap-2 mb-4">' +
+          '<div class="flex items-center gap-3 min-w-0 flex-1">' +
+            '<span class="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br from-sky-400 to-emerald-400 text-white font-semibold flex items-center justify-center">' + (i + 1) + '</span>' +
+            '<input class="input font-kanit text-lg font-semibold !py-1.5" data-f="title" value="' + esc(sc.title) + '" placeholder="ชื่อฉาก">' +
+          '</div>' +
+          '<div class="flex items-center gap-1">' +
+            '<button class="btn-ghost !px-2.5 !py-1.5 text-sm" data-act="up" title="เลื่อนขึ้น"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
+            '<button class="btn-ghost !px-2.5 !py-1.5 text-sm" data-act="down" title="เลื่อนลง"' + (i === total - 1 ? ' disabled' : '') + '>▼</button>' +
+            '<button class="btn-red !px-2.5 !py-1.5 text-sm" data-act="del" title="ลบฉาก">🗑️ ลบ</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="grid md:grid-cols-2 gap-3">' +
+          '<div><label class="label">🏷️ ป้ายคำสำคัญ (Keyword)</label><input class="input" data-f="keyword" value="' + esc(sc.keyword) + '" placeholder="เช่น ภาระงาน"></div>' +
+          '<div><label class="label">🎥 มุมกล้อง (Camera)</label><input class="input" data-f="camera" value="' + esc(sc.camera) + '" placeholder="Medium shot, eye level"></div>' +
+          '<div class="md:col-span-2"><label class="label">📍 สถานที่ / ฉากหลัง (Location)</label><textarea class="input" rows="2" data-f="location" placeholder="English recommended">' + esc(sc.location) + '</textarea></div>' +
+          '<div class="md:col-span-2"><label class="label">🖼️ สิ่งที่เกิดขึ้นในภาพ (Action)</label><textarea class="input" rows="2" data-f="action" placeholder="English recommended">' + esc(sc.action) + '</textarea></div>' +
+          '<div class="md:col-span-2 flex items-center">' +
+            '<label class="inline-flex items-center gap-2 cursor-pointer select-none rounded-xl bg-sky-50 border border-sky-100 px-3 py-2">' +
+              '<input type="checkbox" class="w-5 h-5 accent-sky-500" data-f="hasChar"' + (sc.hasChar ? ' checked' : '') + '>' +
+              '<span class="text-sm font-medium text-sky-800">🧑‍⚕️ มีตัวคุณ (ตัวละครหลัก) ในฉากนี้</span>' +
+            '</label>' +
+          '</div>' +
+          '<div class="md:col-span-2"><label class="label">🎬 การเคลื่อนไหวในวิดีโอ (Motion — English)</label><textarea class="input" rows="2" data-f="motion" placeholder="The character waves and smiles, slow camera push-in">' + esc(sc.motion) + '</textarea></div>' +
+          '<div class="md:col-span-2">' +
+            '<div class="flex flex-wrap items-center justify-between gap-2 mb-1">' +
+              '<label class="label !mb-0">🎙️ บทพากย์ภาษาไทย <span class="text-slate-400 font-normal">(เป้าหมาย ~8–10 วินาที/ฉาก)</span></label>' +
+              '<div class="flex items-center gap-2"><span data-counter="' + id + '">' + narrBadge(sc.narration) + '</span>' +
+              '<button class="btn-soft !px-2.5 !py-1 text-sm" data-act="speak">🔊 ทดลองฟัง</button></div>' +
+            '</div>' +
+            '<textarea class="input" rows="3" data-f="narration" placeholder="บทพากย์ภาษาไทยของฉากนี้">' + esc(sc.narration) + '</textarea>' +
+          '</div>' +
+        '</div>' +
+        '<div class="mt-4 pt-4 border-t border-slate-100 grid md:grid-cols-2 gap-3">' +
+          '<div class="rounded-xl bg-sky-50/70 border border-sky-100 p-3 flex flex-col gap-2">' +
+            '<button class="btn-sky w-full" data-act="copyImg">🖼️ 1. คัดลอกคำสั่งสร้างรูป</button>' +
+            '<label class="inline-flex items-center gap-2 text-sm cursor-pointer select-none"><input type="checkbox" class="w-4 h-4 accent-sky-500" data-f="imgDone"' + (sc.imgDone ? ' checked' : '') + '> ✅ สร้างรูปแล้ว</label>' +
+          '</div>' +
+          '<div class="rounded-xl bg-emerald-50/70 border border-emerald-100 p-3 flex flex-col gap-2">' +
+            '<button class="btn-green w-full" data-act="copyVid">🎬 2. คัดลอกคำสั่งสร้างวิดีโอ</button>' +
+            '<label class="inline-flex items-center gap-2 text-sm cursor-pointer select-none"><input type="checkbox" class="w-4 h-4 accent-emerald-500" data-f="clipDone"' + (sc.clipDone ? ' checked' : '') + '> ✅ สร้างคลิปแล้ว</label>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+    renderProgressSummary();
+  }
+
+  function renderProgressSummary() {
+    var n = state.scenes.length;
+    var img = state.scenes.filter(function (s) { return s.imgDone; }).length;
+    var clip = state.scenes.filter(function (s) { return s.clipDone; }).length;
+    var totalSec = state.scenes.reduce(function (a, s) { return a + estSec(s.narration); }, 0);
+    $('progressSummary').innerHTML = n
+      ? '<span class="pill bg-slate-100 text-slate-600">🎞️ ' + n + ' ฉาก</span>' +
+        '<span class="pill bg-sky-100 text-sky-700">🖼️ รูป ' + img + '/' + n + '</span>' +
+        '<span class="pill bg-emerald-100 text-emerald-700">🎬 คลิป ' + clip + '/' + n + '</span>' +
+        '<span class="pill bg-amber-50 text-amber-700">⏱️ บทพากย์ ~' + fmtClock(totalSec) + '</span>'
+      : '';
+  }
+
+  function findScene(id) {
+    for (var i = 0; i < state.scenes.length; i++) if (state.scenes[i].id === id) return i;
+    return -1;
+  }
+
+  function bindStep2() {
+    var list = $('sceneList');
+    var onField = function (e) {
+      var el = e.target;
+      var f = el.getAttribute && el.getAttribute('data-f');
+      if (!f) return;
+      var card = el.closest('[data-id]'); if (!card) return;
+      var idx = findScene(card.getAttribute('data-id')); if (idx < 0) return;
+      var sc = state.scenes[idx];
+      if (el.type === 'checkbox') {
+        sc[f] = el.checked;
+        renderProgressSummary();
+      } else {
+        sc[f] = el.value;
+        if (f === 'narration') {
+          var c = list.querySelector('[data-counter="' + sc.id + '"]');
+          if (c) c.innerHTML = narrBadge(sc.narration);
+          renderProgressSummary();
+        }
+      }
+      saveState();
+    };
+    list.addEventListener('input', onField);
+    list.addEventListener('change', function (e) { if (e.target.type === 'checkbox') onField(e); });
+
+    list.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-act]'); if (!b) return;
+      var card = b.closest('[data-id]'); if (!card) return;
+      var idx = findScene(card.getAttribute('data-id')); if (idx < 0) return;
+      var sc = state.scenes[idx];
+      var act = b.getAttribute('data-act');
+      if (act === 'copyImg') {
+        copyText(buildImagePrompt(sc), 'ฉาก ' + (idx + 1) + ': คัดลอกคำสั่งสร้างรูปแล้ว');
+      } else if (act === 'copyVid') {
+        copyText(buildVideoPrompt(sc), 'ฉาก ' + (idx + 1) + ': คัดลอกคำสั่งสร้างวิดีโอแล้ว');
+      } else if (act === 'speak') {
+        speak(sc.narration);
+      } else if (act === 'up' && idx > 0) {
+        var t = state.scenes[idx - 1]; state.scenes[idx - 1] = sc; state.scenes[idx] = t;
+        saveState(); renderScenes();
+      } else if (act === 'down' && idx < state.scenes.length - 1) {
+        var t2 = state.scenes[idx + 1]; state.scenes[idx + 1] = sc; state.scenes[idx] = t2;
+        saveState(); renderScenes();
+      } else if (act === 'del') {
+        Swal.fire({
+          icon: 'warning', title: 'ลบฉากที่ ' + (idx + 1) + '?', text: sc.title,
+          showCancelButton: true, confirmButtonText: 'ลบ', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#f43f5e'
+        }).then(function (r) {
+          if (!r.isConfirmed) return;
+          var j = findScene(sc.id); if (j < 0) return;
+          revokeMedia(sc.id); delete media[sc.id];
+          state.scenes.splice(j, 1);
+          saveState(); renderScenes();
+          toast('success', 'ลบฉากแล้ว');
+        });
+      }
+    });
+
+    $('btnAddScene').addEventListener('click', function () {
+      state.scenes.push(normalizeScene({
+        title: 'ฉากใหม่', keyword: '', location: '', action: '',
+        camera: 'Medium shot, eye level', hasChar: true,
+        motion: 'Gentle natural movement, the character blinks and smiles, slow camera push-in', narration: ''
+      }));
+      saveState(); renderScenes();
+      var cards = $('sceneList').children;
+      if (cards.length) cards[cards.length - 1].scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }
+
+  /* =========================================================
+   * Speech (Web Speech API)
+   * ========================================================= */
+  var thaiVoice = null, warnedNoThai = false;
+  function pickThaiVoice() {
+    if (!('speechSynthesis' in window)) return;
+    var vs = window.speechSynthesis.getVoices() || [];
+    thaiVoice = vs.filter(function (v) { return /^th/i.test(v.lang); })[0] || null;
+  }
+  function speak(text) {
+    text = str(text);
+    if (!text) { toast('info', 'ยังไม่มีบทพากย์ในฉากนี้'); return; }
+    if (!('speechSynthesis' in window)) {
+      Swal.fire('ไม่รองรับ', 'เบราว์เซอร์นี้ไม่รองรับการอ่านออกเสียง (Web Speech API)', 'warning');
+      return;
+    }
+    var synth = window.speechSynthesis;
+    if (synth.speaking) { synth.cancel(); toast('info', 'หยุดเสียงแล้ว'); return; }
+    pickThaiVoice();
+    if (!thaiVoice && !warnedNoThai) {
+      warnedNoThai = true;
+      toast('warning', 'ไม่พบเสียงภาษาไทยในเครื่อง — ลองใช้ Chrome/Edge');
+    }
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = 'th-TH';
+    if (thaiVoice) u.voice = thaiVoice;
+    u.rate = 1;
+    var t0 = 0;
+    u.onstart = function () { t0 = performance.now(); };
+    u.onend = function () {
+      if (!t0) return;
+      var s = (performance.now() - t0) / 1000;
+      toast(s <= 10.5 ? 'success' : 'warning', 'ใช้เวลาพูด ~' + s.toFixed(1) + ' วินาที' + (s > 10.5 ? ' (ยาวเกิน 10 วิ)' : ''));
+    };
+    synth.speak(u);
+  }
+
+  /* =========================================================
+   * Step 3: Narration & SRT
+   * ========================================================= */
+  function renderNarrations() {
+    var wrap = $('narrList');
+    if (!state.scenes.length) {
+      wrap.innerHTML = '<div class="text-center text-slate-500 py-6">ยังไม่มีบทพากย์ — สร้างสตอรี่บอร์ดในขั้นที่ 1 ก่อน</div>';
+      return;
+    }
+    wrap.innerHTML = state.scenes.map(function (sc, i) {
+      var start = i * SRT_SCENE_SEC, end = start + SRT_SCENE_SEC;
+      return '<div class="rounded-xl border border-slate-100 bg-slate-50/60 p-4" data-idx="' + i + '">' +
+        '<div class="flex flex-wrap items-center justify-between gap-2 mb-2">' +
+          '<div class="flex items-center gap-2 min-w-0">' +
+            '<span class="pill bg-sky-100 text-sky-700">ฉาก ' + (i + 1) + '</span>' +
+            '<span class="font-semibold text-slate-700 truncate">' + esc(sc.title) + '</span>' +
+            '<span class="text-xs text-slate-400">' + fmtSrtTime(start).slice(3, 8) + ' – ' + fmtSrtTime(end).slice(3, 8) + '</span>' +
+          '</div>' +
+          '<div class="flex items-center gap-2">' + narrBadge(sc.narration) +
+            '<button class="btn-soft !px-2.5 !py-1 text-sm" data-act="speak">🔊 ฟัง</button>' +
+            '<button class="btn-ghost !px-2.5 !py-1 text-sm" data-act="copy">📋 คัดลอก</button>' +
+          '</div>' +
+        '</div>' +
+        '<p class="text-slate-700 leading-relaxed">' + (esc(sc.narration) || '<span class="text-slate-400">(ยังไม่มีบทพากย์)</span>') + '</p>' +
+      '</div>';
+    }).join('');
+  }
+
+  function buildSrt(durations) {
+    var t = 0, out = [], k = 1;
+    state.scenes.forEach(function (sc, i) {
+      var d = (durations && durations[i] != null) ? durations[i] : SRT_SCENE_SEC;
+      var text = str(sc.narration);
+      if (text && d > 0) {
+        out.push(String(k++));
+        out.push(fmtSrtTime(t) + ' --> ' + fmtSrtTime(t + d));
+        out.push(text);
+        out.push('');
+      }
+      t += d;
+    });
+    return out.join('\r\n');
+  }
+
+  function downloadSrt(durations) {
+    if (!state.scenes.length) { toast('info', 'ยังไม่มีบทพากย์'); return; }
+    downloadText(buildSrt(durations), slugify(state.topic) + '_subtitle.srt');
+    toast('success', 'ดาวน์โหลดไฟล์ .SRT แล้ว');
+  }
+
+  function bindStep3() {
+    $('narrList').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-act]'); if (!b) return;
+      var row = b.closest('[data-idx]'); if (!row) return;
+      var sc = state.scenes[Number(row.getAttribute('data-idx'))]; if (!sc) return;
+      if (b.getAttribute('data-act') === 'speak') speak(sc.narration);
+      else copyText(sc.narration, 'คัดลอกบทพากย์แล้ว');
+    });
+    $('btnCopyAllNarr').addEventListener('click', function () {
+      if (!state.scenes.length) { toast('info', 'ยังไม่มีบทพากย์'); return; }
+      var txt = state.scenes.map(function (sc, i) {
+        return 'ฉากที่ ' + (i + 1) + ': ' + sc.title + '\n' + sc.narration;
+      }).join('\n\n');
+      copyText(txt, 'คัดลอกบทพากย์ทั้งหมดแล้ว');
+    });
+    $('btnDownloadSrt3').addEventListener('click', function () { downloadSrt(null); });
+  }
+
+  /* =========================================================
+   * Step 4: Uploads
+   * ========================================================= */
+  function revokeMedia(id) {
+    var m = media[id]; if (!m) return;
+    if (m.videoUrl) { try { URL.revokeObjectURL(m.videoUrl); } catch (e) { /* ignore */ } }
+    if (m.audioUrl) { try { URL.revokeObjectURL(m.audioUrl); } catch (e) { /* ignore */ } }
+  }
+
+  function getMediaDuration(url, kind) {
+    return new Promise(function (resolve) {
+      var el = document.createElement(kind);
+      var finished = false;
+      var finish = function (d) {
+        if (finished) return; finished = true;
+        el.onloadedmetadata = el.ondurationchange = el.onerror = null;
+        try { el.removeAttribute('src'); el.load(); } catch (e) { /* ignore */ }
+        resolve((isFinite(d) && d > 0) ? d : 0);
+      };
+      el.preload = 'metadata';
+      el.muted = true;
+      el.onloadedmetadata = function () {
+        if (isFinite(el.duration) && el.duration > 0) { finish(el.duration); return; }
+        // WebM from MediaRecorder may report Infinity: seek far to force real duration.
+        el.ondurationchange = function () { if (isFinite(el.duration) && el.duration > 0) finish(el.duration); };
+        try { el.currentTime = 1e7; } catch (e) { /* ignore */ }
+      };
+      el.onerror = function () { finish(0); };
+      setTimeout(function () { finish(el.duration); }, 10000);
+      el.src = url;
+    });
+  }
+
+  function sceneTiming(sc) {
+    var m = media[sc.id] || {};
+    var vd = m.videoUrl ? (m.videoDur || 0) : 0;
+    var ad = m.audioUrl ? (m.audioDur || 0) : 0;
+    var dur = 0, rate = 1;
+    if (vd && ad) {
+      if (ad > vd) { rate = Math.max(0.25, vd / ad); dur = ad; }
+      else dur = vd;
+    } else if (vd) dur = vd;
+    else if (ad) dur = ad;
+    return { dur: dur, rate: rate, vd: vd, ad: ad };
+  }
+
+  function renderUploads() {
+    var wrap = $('uploadList');
+    if (!state.scenes.length) {
+      wrap.innerHTML = '<div class="card text-center text-slate-500">ยังไม่มีฉาก — สร้างสตอรี่บอร์ดก่อน</div>';
+      updateTotalTime();
+      return;
+    }
+    wrap.innerHTML = state.scenes.map(function (sc, i) {
+      var m = media[sc.id] || {};
+      var t = sceneTiming(sc);
+      var info = '';
+      if (t.dur) {
+        info = 'ความยาวฉาก ' + t.dur.toFixed(1) + ' วิ';
+        if (t.rate < 0.999) info += ' · ชะลอคลิปเป็น ' + Math.round(t.rate * 100) + '% ให้จบพร้อมเสียงพากย์';
+      } else {
+        info = 'ยังไม่มีไฟล์ — ฉากนี้จะถูกข้ามตอนรวม';
+      }
+      return '<div class="card !p-4" data-id="' + sc.id + '">' +
+        '<div class="flex items-center gap-2 mb-3">' +
+          '<span class="w-7 h-7 shrink-0 rounded-lg bg-gradient-to-br from-sky-400 to-emerald-400 text-white text-sm font-semibold flex items-center justify-center">' + (i + 1) + '</span>' +
+          '<span class="font-semibold text-slate-700 truncate">' + esc(sc.title) + '</span>' +
+        '</div>' +
+        '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">' +
+          '<label class="block rounded-xl border border-dashed ' + (m.videoUrl ? 'border-sky-300 bg-sky-50' : 'border-slate-200 bg-white') + ' p-2.5 cursor-pointer hover:bg-sky-50 transition">' +
+            '<div class="font-medium text-sky-700">🎬 วิดีโอ (.mp4/.webm)</div>' +
+            '<div class="text-xs text-slate-500 truncate">' + (m.videoUrl ? esc(m.videoName) + ' · ' + (m.videoDur ? m.videoDur.toFixed(1) + ' วิ' : 'กำลังอ่าน...') : 'คลิกเพื่อเลือกไฟล์') + '</div>' +
+            '<input type="file" class="hidden" accept="video/mp4,video/webm,video/*" data-kind="video">' +
+          '</label>' +
+          '<label class="block rounded-xl border border-dashed ' + (m.audioUrl ? 'border-emerald-300 bg-emerald-50' : 'border-slate-200 bg-white') + ' p-2.5 cursor-pointer hover:bg-emerald-50 transition">' +
+            '<div class="font-medium text-emerald-700">🎙️ เสียงพากย์ (.mp3/.wav)</div>' +
+            '<div class="text-xs text-slate-500 truncate">' + (m.audioUrl ? esc(m.audioName) + ' · ' + (m.audioDur ? m.audioDur.toFixed(1) + ' วิ' : 'กำลังอ่าน...') : 'คลิกเพื่อเลือกไฟล์') + '</div>' +
+            '<input type="file" class="hidden" accept="audio/*,.mp3,.wav,.m4a" data-kind="audio">' +
+          '</label>' +
+        '</div>' +
+        '<div class="mt-2 flex items-center justify-between gap-2">' +
+          '<span class="text-xs ' + (t.dur ? 'text-slate-500' : 'text-amber-600') + '">' + info + '</span>' +
+          ((m.videoUrl || m.audioUrl) ? '<button class="text-xs text-rose-500 hover:underline" data-act="clear">ล้างไฟล์</button>' : '') +
+        '</div>' +
+      '</div>';
+    }).join('');
+    updateTotalTime();
+  }
+
+  function updateTotalTime() {
+    var total = state.scenes.reduce(function (a, sc) { return a + sceneTiming(sc).dur; }, 0);
+    $('timeInfo').textContent = 'ความยาวรวม: ' + fmtClock(total);
+  }
+
+  function bindStep4() {
+    var wrap = $('uploadList');
+    wrap.addEventListener('change', function (e) {
+      var inp = e.target;
+      if (!inp || inp.type !== 'file') return;
+      var card = inp.closest('[data-id]'); if (!card) return;
+      var id = card.getAttribute('data-id');
+      var kind = inp.getAttribute('data-kind');
+      var file = inp.files && inp.files[0];
+      if (!file) return;
+      if (player.running) { toast('warning', 'กรุณาหยุดการเล่นก่อนเปลี่ยนไฟล์'); inp.value = ''; return; }
+      var m = media[id] || (media[id] = {});
+      var urlKey = kind + 'Url';
+      if (m[urlKey]) { try { URL.revokeObjectURL(m[urlKey]); } catch (er) { /* ignore */ } }
+      var url = URL.createObjectURL(file);
+      m[urlKey] = url;
+      m[kind + 'Name'] = file.name;
+      m[kind + 'Dur'] = 0;
+      renderUploads();
+      getMediaDuration(url, kind === 'video' ? 'video' : 'audio').then(function (d) {
+        if (!media[id] || media[id][urlKey] !== url) return;
+        if (!d) {
+          toast('error', 'อ่านไฟล์ ' + file.name + ' ไม่ได้ — ลองไฟล์ .mp4/.webm/.mp3/.wav');
+          try { URL.revokeObjectURL(url); } catch (er) { /* ignore */ }
+          delete media[id][urlKey];
+          delete media[id][kind + 'Name'];
+        } else {
+          media[id][kind + 'Dur'] = d;
+        }
+        renderUploads();
+      });
+    });
+    wrap.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-act="clear"]'); if (!b) return;
+      e.preventDefault();
+      if (player.running) { toast('warning', 'กรุณาหยุดการเล่นก่อน'); return; }
+      var card = b.closest('[data-id]'); if (!card) return;
+      var id = card.getAttribute('data-id');
+      revokeMedia(id); delete media[id];
+      renderUploads();
+    });
+    $('btnPlay').addEventListener('click', playPreview);
+    $('btnStop').addEventListener('click', stopPlayback);
+    $('btnExport').addEventListener('click', exportVideo);
+    $('btnDownloadTxt').addEventListener('click', downloadStoryboardTxt);
+    $('btnDownloadSrt4').addEventListener('click', function () {
+      var hasAny = state.scenes.some(function (sc) { return sceneTiming(sc).dur > 0; });
+      if (!hasAny) { downloadSrt(null); return; }
+      // Use real scene durations; scenes without files get 0 (they are skipped in the merged video).
+      downloadSrt(state.scenes.map(function (sc) { return sceneTiming(sc).dur; }));
+    });
+  }
+
+  function downloadStoryboardTxt() {
+    if (!state.scenes.length) { toast('info', 'ยังไม่มีสตอรี่บอร์ด'); return; }
+    var aud = AUDIENCES[state.audience] || AUDIENCES.staff;
+    var st = STYLES[state.style] || STYLES.pixar;
+    var L = [];
+    var hr = '============================================================';
+    L.push('HealthFlow AI Studio — แผนงานสตอรี่บอร์ด');
+    L.push(hr);
+    L.push('หัวข้อ: ' + state.topic);
+    L.push('กลุ่มเป้าหมาย: ' + aud.th);
+    L.push('สไตล์ภาพ: ' + st.th + ' (' + st.en + ')');
+    L.push('จำนวนฉาก: ' + state.scenes.length);
+    L.push('ตัวละครหลัก: ' + (state.charEnabled ? charDesc() : 'ไม่ใช้'));
+    L.push('');
+    if (state.charEnabled) {
+      L.push('[คำสั่งสร้างตัวการ์ตูนต้นแบบ]');
+      L.push(buildCharacterPrompt());
+      L.push('');
+    }
+    state.scenes.forEach(function (sc, i) {
+      L.push(hr);
+      L.push('ฉากที่ ' + (i + 1) + ': ' + sc.title + (sc.keyword ? '  [' + sc.keyword + ']' : ''));
+      L.push(hr);
+      L.push('สถานที่: ' + sc.location);
+      L.push('สิ่งที่เกิดขึ้น: ' + sc.action);
+      L.push('มุมกล้อง: ' + sc.camera);
+      L.push('มีตัวละครหลัก: ' + (sc.hasChar ? 'ใช่' : 'ไม่'));
+      L.push('การเคลื่อนไหว: ' + sc.motion);
+      L.push('บทพากย์: ' + sc.narration);
+      L.push('');
+      L.push('[1. คำสั่งสร้างรูป]');
+      L.push(buildImagePrompt(sc));
+      L.push('');
+      L.push('[2. คำสั่งสร้างวิดีโอ]');
+      L.push(buildVideoPrompt(sc));
+      L.push('');
+      L.push('สถานะ: รูป ' + (sc.imgDone ? '✔' : '✘') + ' / คลิป ' + (sc.clipDone ? '✔' : '✘'));
+      L.push('');
+    });
+    downloadText(L.join('\r\n'), slugify(state.topic) + '_storyboard.txt');
+    toast('success', 'ดาวน์โหลดแผนงานสตอรี่บอร์ดแล้ว');
+  }
+
+  /* =========================================================
+   * Step 4: Canvas player / exporter
+   * ========================================================= */
+  var canvas = null, ctx2d = null;
+  var W = 1280, H = 720;
+  var player = { running: false, abort: false, audioCtx: null, master: null, recDest: null, cur: null };
+  var wrapCache = {};
+
+  function ensureAudio() {
+    if (!player.audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      player.audioCtx = new AC();
+      player.master = player.audioCtx.createGain();
+      player.master.gain.value = 1;
+      player.master.connect(player.audioCtx.destination);
+    }
+    return player.audioCtx;
+  }
+
+  function roundRectPath(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r);
+    c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r);
+    c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y);
+    c.closePath();
+  }
+
+  var segmenter = null;
+  try { if (window.Intl && Intl.Segmenter) segmenter = new Intl.Segmenter('th', { granularity: 'word' }); } catch (e) { segmenter = null; }
+
+  function wrapText(c, text, maxW) {
+    var key = c.font + '|' + maxW + '|' + text;
+    if (wrapCache[key]) return wrapCache[key];
+    var tokens = segmenter
+      ? Array.from(segmenter.segment(text), function (s) { return s.segment; })
+      : Array.from(text);
+    var lines = [], line = '';
+    tokens.forEach(function (tk) {
+      var test = line + tk;
+      if (c.measureText(test).width > maxW && line.trim()) {
+        lines.push(line.trim());
+        line = tk.replace(/^\s+/, '');
+        // token itself too wide: hard-break by characters
+        while (c.measureText(line).width > maxW && line.length > 1) {
+          var chars = Array.from(line), cut = chars.length;
+          while (cut > 1 && c.measureText(chars.slice(0, cut).join('')).width > maxW) cut--;
+          lines.push(chars.slice(0, cut).join(''));
+          line = chars.slice(cut).join('');
+        }
+      } else {
+        line = test;
+      }
+    });
+    if (line.trim()) lines.push(line.trim());
+    wrapCache[key] = lines;
+    return lines;
+  }
+
+  function drawSubtitle(text, elapsed, dur) {
+    text = str(text); if (!text) return;
+    var c = ctx2d;
+    c.save();
+    c.font = '500 38px Prompt, Kanit, sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    var maxW = W - 240;
+    var lines = wrapText(c, text, maxW);
+    var perPage = 2;
+    var pages = Math.max(1, Math.ceil(lines.length / perPage));
+    var pIdx = dur > 0 ? Math.min(pages - 1, Math.floor((elapsed / dur) * pages)) : 0;
+    var show = lines.slice(pIdx * perPage, pIdx * perPage + perPage);
+    var lh = 54, padX = 28, padY = 16;
+    var boxW = 0;
+    show.forEach(function (l) { boxW = Math.max(boxW, c.measureText(l).width); });
+    boxW += padX * 2;
+    var boxH = show.length * lh + padY * 2;
+    var x = (W - boxW) / 2, y = H - boxH - 36;
+    c.fillStyle = 'rgba(0,0,0,0.62)';
+    roundRectPath(c, x, y, boxW, boxH, 16);
+    c.fill();
+    c.fillStyle = '#ffffff';
+    c.shadowColor = 'rgba(0,0,0,0.6)';
+    c.shadowBlur = 4;
+    show.forEach(function (l, i) { c.fillText(l, W / 2, y + padY + lh * i + lh / 2); });
+    c.restore();
+  }
+
+  function drawTitleCard(title, sub) {
+    var c = ctx2d;
+    var g = c.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, '#e0f2fe'); g.addColorStop(1, '#dcfce7');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.save();
+    c.fillStyle = 'rgba(56,189,248,0.15)';
+    c.beginPath(); c.arc(W * 0.15, H * 0.2, 160, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(52,211,153,0.15)';
+    c.beginPath(); c.arc(W * 0.88, H * 0.85, 220, 0, Math.PI * 2); c.fill();
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = '#0f172a';
+    c.font = '600 56px Kanit, Prompt, sans-serif';
+    c.fillText(title, W / 2, H / 2 - 24);
+    if (sub) {
+      c.fillStyle = '#475569';
+      c.font = '400 28px Prompt, Kanit, sans-serif';
+      c.fillText(sub, W / 2, H / 2 + 40);
+    }
+    c.restore();
+  }
+
+  function drawIdle() {
+    if (!ctx2d) return;
+    drawTitleCard('🎬 HealthFlow AI Studio', 'อัปโหลดคลิปและเสียงพากย์ แล้วกด ▶️ เล่นพรีวิวทั้งเรื่อง');
+  }
+
+  function drawVideoFrame(v) {
+    var c = ctx2d;
+    c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+    if (!v || v.readyState < 2 || !v.videoWidth) return false;
+    var vw = v.videoWidth, vh = v.videoHeight;
+    var s = Math.min(W / vw, H / vh);
+    var dw = vw * s, dh = vh * s;
+    try { c.drawImage(v, (W - dw) / 2, (H - dh) / 2, dw, dh); } catch (e) { return false; }
+    return true;
+  }
+
+  function schedule(fn) {
+    if (document.visibilityState === 'visible' && window.requestAnimationFrame) window.requestAnimationFrame(fn);
+    else setTimeout(fn, 33);
+  }
+
+  function waitMedia(el, evt, timeoutMs) {
+    return new Promise(function (resolve, reject) {
+      var t = setTimeout(function () { cleanup(); resolve(); }, timeoutMs || 8000);
+      function ok() { cleanup(); resolve(); }
+      function bad() { cleanup(); reject(new Error('โหลดไฟล์สื่อไม่ได้')); }
+      function cleanup() { clearTimeout(t); el.removeEventListener(evt, ok); el.removeEventListener('error', bad); }
+      if ((evt === 'loadeddata' && el.readyState >= 2) || (evt === 'canplay' && el.readyState >= 3)) { clearTimeout(t); resolve(); return; }
+      el.addEventListener(evt, ok);
+      el.addEventListener('error', bad);
+    });
+  }
+
+  function buildPlan() {
+    var plan = [];
+    state.scenes.forEach(function (sc, i) {
+      var m = media[sc.id] || {};
+      var t = sceneTiming(sc);
+      if (t.dur <= 0) return;
+      plan.push({
+        index: i, title: sc.title, narration: sc.narration,
+        videoUrl: m.videoUrl || null, audioUrl: m.audioUrl || null,
+        dur: t.dur, rate: t.rate
+      });
+    });
+    return plan;
+  }
+
+  function playScene(item, offset, onProgress, opts) {
+    var ac = player.audioCtx;
+    var v = null, a = null, vNode = null, aNode = null;
+    var prep = [];
+
+    if (item.videoUrl) {
+      v = document.createElement('video');
+      v.playsInline = true;
+      v.preload = 'auto';
+      v.muted = !!opts.mute;
+      v.src = item.videoUrl;
+      prep.push(waitMedia(v, 'loadeddata', 10000));
+    }
+    if (item.audioUrl) {
+      a = document.createElement('audio');
+      a.preload = 'auto';
+      a.src = item.audioUrl;
+      prep.push(waitMedia(a, 'canplay', 10000));
+    }
+
+    function cleanup() {
+      [v, a].forEach(function (el) {
+        if (!el) return;
+        try { el.pause(); } catch (e) { /* ignore */ }
+      });
+      try { if (vNode) vNode.disconnect(); } catch (e) { /* ignore */ }
+      try { if (aNode) aNode.disconnect(); } catch (e) { /* ignore */ }
+      [v, a].forEach(function (el) {
+        if (!el) return;
+        try { el.removeAttribute('src'); el.load(); } catch (e) { /* ignore */ }
+      });
+      player.cur = null;
+    }
+
+    return Promise.all(prep).then(function () {
+      if (player.abort) { cleanup(); return false; }
+      if (v && !opts.mute && ac) {
+        try { vNode = ac.createMediaElementSource(v); vNode.connect(player.master); } catch (e) { vNode = null; }
+      }
+      if (a && ac) {
+        try { aNode = ac.createMediaElementSource(a); aNode.connect(player.master); } catch (e) { aNode = null; }
+      }
+      if (v) {
+        try { v.preservesPitch = true; } catch (e) { /* ignore */ }
+        v.defaultPlaybackRate = item.rate;
+        v.playbackRate = item.rate;
+      }
+      player.cur = { v: v, a: a };
+      var plays = [];
+      if (v) plays.push(v.play().catch(function (e) { console.warn('video play', e); }));
+      if (a) plays.push(a.play().catch(function (e) { console.warn('audio play', e); }));
+      return Promise.all(plays).then(function () {
+        if (v && Math.abs(v.playbackRate - item.rate) > 0.001) v.playbackRate = item.rate;
+        var t0 = performance.now();
+        return new Promise(function (resolve) {
+          function tick() {
+            if (player.abort) { cleanup(); resolve(false); return; }
+            var el = (performance.now() - t0) / 1000;
+            if (v) {
+              if (!drawVideoFrame(v)) drawTitleCard('ฉากที่ ' + (item.index + 1), item.title);
+            } else {
+              drawTitleCard('ฉากที่ ' + (item.index + 1), item.title);
+            }
+            if (opts.subs) drawSubtitle(item.narration, el, item.dur);
+            if (onProgress) onProgress(offset + Math.min(el, item.dur));
+            var audioFinished = !a || a.ended || el >= item.dur + 0.6;
+            if (el >= item.dur && audioFinished) { cleanup(); resolve(true); return; }
+            schedule(tick);
+          }
+          tick();
+        });
+      });
+    }).catch(function (err) {
+      console.warn(err);
+      cleanup();
+      toast('error', 'ฉากที่ ' + (item.index + 1) + ': ' + (err && err.message ? err.message : 'เล่นไฟล์ไม่ได้'));
+      return !player.abort;
+    });
+  }
+
+  function runSequence(plan, onProgress) {
+    player.running = true;
+    player.abort = false;
+    setPlayerButtons(true);
+    var opts = { mute: $('optMute').checked, subs: $('optSubs').checked };
+    var offset = 0;
+    var i = 0;
+    function next() {
+      if (player.abort || i >= plan.length) return Promise.resolve(!player.abort);
+      var item = plan[i++];
+      return playScene(item, offset, onProgress, opts).then(function (ok) {
+        offset += item.dur;
+        if (!ok) return false;
+        return next();
+      });
+    }
+    return next().then(function (ok) {
+      player.running = false;
+      setPlayerButtons(false);
+      return ok && !player.abort;
+    });
+  }
+
+  function setPlayerButtons(running) {
+    $('btnPlay').disabled = running;
+    $('btnExport').disabled = running;
+  }
+
+  function preflight() {
+    if (player.running) { toast('info', 'กำลังเล่นอยู่'); return null; }
+    if (!state.scenes.length) { Swal.fire('ยังไม่มีฉาก', 'กรุณาสร้างสตอรี่บอร์ดก่อน', 'info'); return null; }
+    var pending = state.scenes.some(function (sc) {
+      var m = media[sc.id]; return m && ((m.videoUrl && !m.videoDur) || (m.audioUrl && !m.audioDur));
+    });
+    if (pending) { toast('info', 'กำลังอ่านความยาวไฟล์ รอสักครู่แล้วลองใหม่'); return null; }
+    var plan = buildPlan();
+    if (!plan.length) {
+      Swal.fire({ icon: 'info', title: 'ยังไม่มีไฟล์', text: 'อัปโหลดวิดีโอหรือเสียงพากย์อย่างน้อย 1 ฉากก่อน', confirmButtonColor: '#0ea5e9' });
+      return null;
+    }
+    return plan;
+  }
+
+  function fontsReady() {
+    if (!document.fonts || !document.fonts.load) return Promise.resolve();
+    return Promise.all([
+      document.fonts.load('500 38px Prompt'),
+      document.fonts.load('600 56px Kanit'),
+      document.fonts.load('400 28px Prompt')
+    ]).catch(function () { /* ignore */ });
+  }
+
+  function playPreview() {
+    var plan = preflight(); if (!plan) return;
+    var ac = ensureAudio();
+    if (ac && ac.state === 'suspended') ac.resume();
+    var total = plan.reduce(function (s, p) { return s + p.dur; }, 0);
+    fontsReady().then(function () {
+      return runSequence(plan, function (t) {
+        $('timeInfo').textContent = fmtClock(t) + ' / ' + fmtClock(total);
+      });
+    }).then(function () {
+      $('timeInfo').textContent = 'ความยาวรวม: ' + fmtClock(total);
+      if (!player.abort) drawIdle();
+    });
+  }
+
+  function stopPlayback() {
+    if (!player.running) { drawIdle(); return; }
+    player.abort = true;
+    if (player.cur) {
+      try { if (player.cur.v) player.cur.v.pause(); } catch (e) { /* ignore */ }
+      try { if (player.cur.a) player.cur.a.pause(); } catch (e) { /* ignore */ }
+    }
+    toast('info', 'หยุดแล้ว');
+  }
+
+  function pickMime() {
+    if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return '';
+    var list = [
+      'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+      'video/mp4;codecs=avc1,mp4a.40.2',
+      'video/mp4;codecs="avc1.42E01E, mp4a.40.2"',
+      'video/mp4',
+      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8,opus',
+      'video/webm'
+    ];
+    for (var i = 0; i < list.length; i++) {
+      try { if (MediaRecorder.isTypeSupported(list[i])) return list[i]; } catch (e) { /* ignore */ }
+    }
+    return '';
+  }
+
+  function setRenderProgress(pct, label) {
+    pct = Math.max(0, Math.min(100, pct));
+    $('renderBar').style.width = pct.toFixed(1) + '%';
+    $('renderPct').textContent = Math.floor(pct) + '%';
+    if (label) $('renderLabel').textContent = label;
+  }
+
+  function exportVideo() {
+    var plan = preflight(); if (!plan) return;
+    if (!window.MediaRecorder || !canvas.captureStream) {
+      Swal.fire('ไม่รองรับ', 'เบราว์เซอร์นี้ไม่รองรับการบันทึกวิดีโอ กรุณาใช้ Google Chrome หรือ Microsoft Edge บนคอมพิวเตอร์', 'error');
+      return;
+    }
+    var ac = ensureAudio();
+    if (!ac) { Swal.fire('ไม่รองรับ', 'เบราว์เซอร์นี้ไม่รองรับ Web Audio API', 'error'); return; }
+    if (ac.state === 'suspended') ac.resume();
+    if (!player.recDest) {
+      player.recDest = ac.createMediaStreamDestination();
+      player.master.connect(player.recDest);
+    }
+    var total = plan.reduce(function (s, p) { return s + p.dur; }, 0);
+    var mime = pickMime();
+    var box = $('renderBox');
+    box.classList.remove('hidden');
+    setRenderProgress(0, 'กำลังเตรียมไฟล์...');
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+    fontsReady().then(function () {
+      drawTitleCard('กำลังเริ่มรวมไฟล์...', '');
+      var cStream = canvas.captureStream(30);
+      var tracks = cStream.getVideoTracks().concat(player.recDest.stream.getAudioTracks());
+      var stream = new MediaStream(tracks);
+      var rec;
+      try {
+        var o = { videoBitsPerSecond: 6000000, audioBitsPerSecond: 128000 };
+        if (mime) o.mimeType = mime;
+        rec = new MediaRecorder(stream, o);
+      } catch (e) {
+        rec = new MediaRecorder(stream);
+      }
+      var chunks = [];
+      rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
+      var stopped = new Promise(function (r) { rec.onstop = r; });
+      rec.start(1000);
+
+      return runSequence(plan, function (t) {
+        setRenderProgress((t / total) * 100, 'กำลังรวมไฟล์... ' + fmtClock(t) + ' / ' + fmtClock(total));
+      }).then(function (ok) {
+        // small tail so the last frame/audio is flushed
+        return new Promise(function (r) { setTimeout(r, 300); }).then(function () {
+          if (rec.state !== 'inactive') rec.stop();
+          return stopped;
+        }).then(function () {
+          cStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) { /* ignore */ } });
+          if (!ok) {
+            box.classList.add('hidden');
+            drawIdle();
+            toast('info', 'ยกเลิกการรวมไฟล์แล้ว');
+            return;
+          }
+          var type = (rec.mimeType || mime || 'video/webm').split(';')[0];
+          var ext = /mp4/i.test(type) ? 'mp4' : 'webm';
+          var blob = new Blob(chunks, { type: type });
+          setRenderProgress(100, '✅ รวมไฟล์เสร็จแล้ว!');
+          downloadBlob(blob, slugify(state.topic) + '_video.' + ext);
+          drawIdle();
+          Swal.fire({
+            icon: 'success', title: 'รวมไฟล์สำเร็จ! 🎉',
+            html: 'ดาวน์โหลดไฟล์ <b>.' + ext + '</b> (' + (blob.size / 1048576).toFixed(1) + ' MB) แล้ว' +
+              (ext === 'webm' ? '<br><span class="text-sm text-slate-500">ไฟล์ .webm เปิดได้ใน Chrome / VLC และอัปโหลด YouTube / Facebook ได้ทันที</span>' : ''),
+            confirmButtonColor: '#10b981'
+          });
+          setTimeout(function () { box.classList.add('hidden'); }, 4000);
+        });
+      });
+    }).catch(function (err) {
+      console.error(err);
+      player.running = false;
+      setPlayerButtons(false);
+      box.classList.add('hidden');
+      Swal.fire('เกิดข้อผิดพลาด', String(err && err.message ? err.message : err), 'error');
+    });
+  }
+
+  /* =========================================================
+   * Navigation (stepper)
+   * ========================================================= */
+  function goStep(n) {
+    n = Number(n);
+    if (n < 1 || n > 4) return;
+    if (player.running && n !== 4) stopPlayback();
+    if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ } }
+    currentStep = n;
+    for (var i = 1; i <= 4; i++) $('step' + i).classList.toggle('hidden', i !== n);
+    Array.prototype.forEach.call(document.querySelectorAll('.step-btn'), function (b) {
+      var s = Number(b.getAttribute('data-step'));
+      b.classList.toggle('active', s === n);
+      b.classList.toggle('done', s < n);
+    });
+    if (n === 1) syncStep1FromState();
+    if (n === 2) renderScenes();
+    if (n === 3) renderNarrations();
+    if (n === 4) { renderUploads(); if (!player.running) drawIdle(); }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* =========================================================
+   * Init
+   * ========================================================= */
+  function init() {
+    canvas = $('previewCanvas');
+    ctx2d = canvas.getContext('2d');
+    loadState();
+    bindStep1();
+    bindStep2();
+    bindStep3();
+    bindStep4();
+    syncStep1FromState();
+    updateKeyStatus();
+
+    $('btnApiKey').addEventListener('click', openKeyModal);
+    $('btnLoadSample').addEventListener('click', loadSample);
+    $('stepper').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-step]'); if (b) goStep(b.getAttribute('data-step'));
+    });
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-goto]'); if (b) goStep(b.getAttribute('data-goto'));
+    });
+    if ('speechSynthesis' in window) {
+      pickThaiVoice();
+      try { window.speechSynthesis.addEventListener('voiceschanged', pickThaiVoice); } catch (e) { window.speechSynthesis.onvoiceschanged = pickThaiVoice; }
+    }
+    window.addEventListener('beforeunload', function (e) {
+      if (player.running) { e.preventDefault(); e.returnValue = ''; }
+    });
+    goStep(1);
+    fontsReady().then(function () { if (currentStep === 4 && !player.running) drawIdle(); });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
