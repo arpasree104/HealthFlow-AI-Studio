@@ -4,30 +4,33 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex">
-<title>สร้างลิงก์ชั่วคราว — HealthFlow AI Studio</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔗</text></svg>">
-<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+<title>สร้างลิงก์ชั่วคราว — Batman Studio</title>
+<link rel="icon" href="logo.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <style>
-  body { font-family: Prompt, Kanit, sans-serif; }
-  .input { width: 100%; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 14px; outline: none; background: #fff; }
-  .input:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56,189,248,.2); }
+  body, button, input { font-family: Prompt, sans-serif; }
+  body { -webkit-font-smoothing: antialiased; background-color:#f6f8fd;background-image:radial-gradient(40rem 30rem at 0% 0%,rgba(56,189,248,.20),transparent 60%),radial-gradient(36rem 28rem at 100% 10%,rgba(129,140,248,.20),transparent 60%),radial-gradient(40rem 30rem at 50% 100%,rgba(52,211,153,.16),transparent 60%);background-attachment:fixed; }
+  .glass { background: rgba(255,255,255,.8); backdrop-filter: blur(16px); border: 1px solid #fff; box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 8px 32px -8px rgba(56,89,180,.16); }
+  .input { width: 100%; box-sizing: border-box; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 14px; outline: none; background: rgba(248,250,252,.8); transition: all .2s; }
+  .input:focus { background: #fff; border-color: #a5b4fc; box-shadow: 0 0 0 4px #e0e7ff; }
   .chip { border: 1px solid #e2e8f0; border-radius: 999px; padding: 6px 14px; font-size: 14px; background: #fff; }
-  .chip:hover { background: #f0f9ff; border-color: #7dd3fc; }
+  .chip { transition: all .2s; }
+  .chip:hover { background: #eef2ff; border-color: #a5b4fc; color: #4338ca; transform: translateY(-1px); }
 </style>
 </head>
-<body class="min-h-screen bg-gradient-to-br from-sky-50 via-white to-emerald-50 text-slate-700">
+<body class="min-h-screen text-slate-700">
   <main class="max-w-2xl mx-auto px-4 py-10 space-y-6">
     <div class="flex items-center gap-3">
-      <div class="w-11 h-11 rounded-2xl bg-sky-500 text-white flex items-center justify-center text-2xl">🔗</div>
+      <img src="logo.jpg" alt="Batman" class="w-12 h-12 rounded-full object-cover ring-2 ring-white bg-white shadow-md outline outline-2 outline-indigo-300">
       <div>
-        <h1 style="font-family:Kanit" class="text-2xl font-semibold text-slate-800">สร้างลิงก์ชั่วคราว</h1>
-        <p class="text-sm text-slate-500">ลิงก์เข้า HealthFlow AI Studio ที่ใช้ได้เฉพาะช่วงวันที่กำหนด (เวลาประเทศไทย)</p>
+        <h1 class="text-2xl font-semibold tracking-tight text-slate-800">สร้างลิงก์ชั่วคราว</h1>
+        <p class="text-sm text-slate-500">ลิงก์เข้า Batman Studio ที่ใช้ได้เฉพาะช่วงวันที่กำหนด (เวลาประเทศไทย)</p>
       </div>
     </div>
 
-    <section class="bg-white rounded-3xl shadow-sm border border-slate-100 p-6 space-y-5">
+    <section class="glass rounded-3xl p-6 md:p-7 space-y-5">
       <div>
         <label class="block text-sm font-medium mb-1" for="inName">ชื่อลิงก์ / กิจกรรม <span class="text-slate-400 font-normal">(ไม่บังคับ แสดงให้ผู้ใช้เห็น)</span></label>
         <input id="inName" class="input" maxlength="60" placeholder="เช่น อบรม อสม. รพ.สต.บ้านใหม่">
@@ -52,7 +55,7 @@
         </div>
         <p id="rangeInfo" class="text-sm text-sky-700 mt-2"></p>
       </div>
-      <button id="btnMake" class="w-full rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-medium py-3 shadow-sm">✨ สร้างลิงก์</button>
+      <button id="btnMake" class="w-full rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-600 hover:to-indigo-600 text-white font-medium py-3 shadow-lg shadow-indigo-500/25 transition hover:-translate-y-0.5">✨ สร้างลิงก์</button>
 
       <div id="result" class="hidden rounded-2xl bg-emerald-50 border border-emerald-100 p-4 space-y-3">
         <div class="text-sm font-medium text-emerald-800">ลิงก์ของคุณ</div>
@@ -64,9 +67,9 @@
       </div>
     </section>
 
-    <section class="bg-white rounded-3xl shadow-sm border border-slate-100 p-6">
+    <section class="glass rounded-3xl p-6 md:p-7">
       <div class="flex items-center justify-between mb-3">
-        <h2 style="font-family:Kanit" class="font-semibold text-slate-800">ลิงก์ที่เคยสร้าง <span class="text-xs text-slate-400 font-normal">(เก็บไว้ในเบราว์เซอร์นี้)</span></h2>
+        <h2 class="font-semibold text-slate-800">ลิงก์ที่เคยสร้าง <span class="text-xs text-slate-400 font-normal">(เก็บไว้ในเบราว์เซอร์นี้)</span></h2>
         <button id="btnClearHist" class="text-xs text-rose-500 hover:underline">ล้างรายการ</button>
       </div>
       <div id="hist" class="space-y-2 text-sm"></div>
@@ -76,6 +79,7 @@
       หมายเหตุ: เว็บนี้เป็นเว็บแบบ static การหมดอายุจึงตรวจที่เบราว์เซอร์ของผู้ใช้ เหมาะกับการแจกลิงก์ในงานอบรมหรือกิจกรรม แต่ไม่ใช่ระบบรักษาความปลอดภัยเต็มรูปแบบ
       · <a href="./" class="underline">กลับหน้าหลัก</a>
     </p>
+    <footer class="text-center text-sm text-slate-500 pt-2">พัฒนาโดย <b>Batman</b> - <a href="mailto:nophfda.app@gmail.com" class="text-sky-600 hover:underline">nophfda.app@gmail.com</a></footer>
   </main>
 
 <script>
