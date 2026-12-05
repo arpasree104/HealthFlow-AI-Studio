@@ -293,6 +293,7 @@
         <div class="md:col-span-2">
           <span class="label">ชุดสี</span>
           <div id="themePills" class="flex flex-wrap gap-2"></div>
+          <div id="docColors" class="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3 text-xs text-slate-600"></div>
         </div>
         <div class="md:col-span-2 flex flex-wrap items-center gap-x-6 gap-y-2">
           <label class="inline-flex items-center gap-2 cursor-pointer select-none text-sm text-slate-600">
@@ -3804,7 +3805,7 @@
 
   function defaultDocs() {
     return {
-      details: '', org: '', presenter: '', theme: 'health', useChar: true, image: '',
+      details: '', org: '', presenter: '', theme: 'health', useChar: true, image: '', colors: { a: '', b: '', bg: '', bg2: '' },
       info: { pages: 1, size: 'a4', content: null },
       slides: { count: 8, content: null }
     };
@@ -3822,6 +3823,7 @@
     var d = defaultDocs();
     ['details', 'org', 'presenter', 'theme', 'image'].forEach(function (k) { if (typeof o[k] === 'string') d[k] = o[k]; });
     if (!THEMES[d.theme]) d.theme = 'health';
+    if (o.colors) ['a', 'b', 'bg', 'bg2'].forEach(function (k) { if (/^#[0-9a-f]{6}$/i.test(o.colors[k] || '')) d.colors[k] = o.colors[k]; });
     if (d.image.indexOf('data:image/') !== 0) d.image = '';
     d.useChar = o.useChar !== false;
     if (o.info) {
@@ -3843,7 +3845,11 @@
     }
   }, 300);
 
-  function theme() { return THEMES[docs.theme] || THEMES.health; }
+  function theme() {
+    var b = THEMES[docs.theme] || THEMES.health, c = docs.colors || {};
+    if (!c.a && !c.b && !c.bg && !c.bg2) return b;
+    return { th: b.th, a: c.a || b.a, b: c.b || b.b, accent: b.accent, soft: c.bg || b.soft, soft2: c.bg2 || '', custom: !!(c.bg || c.bg2) };
+  }
   function curDoc() { return docs[docKind]; }
   function arr(v) { return Array.isArray(v) ? v : []; }
   function lines(v) { return arr(v).map(str).filter(Boolean); }
@@ -3871,6 +3877,7 @@
         highlight: { value: str(hl.value), label: str(hl.label) },
         cols: [0, 1, 2, 3].indexOf(Number(p.cols)) >= 0 ? Number(p.cols) : 0,
         textScale: clampScale(p.textScale),
+        free: normFree(p.free),
         rows: arr(p.rows).slice(0, 10).map(function (v) { return Math.min(4, Math.max(1, Math.round(Number(v) || 1))); }),
         sections: arr(p.sections).slice(0, 10).map(normSection)
       };
@@ -3886,9 +3893,10 @@
       subtitle: str(o.subtitle),
       slides: list.slice(0, 30).map(function (s) {
         var st = s.stat || {};
-        return { title: str(s.title), icon: str(s.icon) || '💡', bullets: arr(s.bullets || s.points).map(str).slice(0, 8), stat: { value: str(st.value), label: str(st.label) }, notes: str(s.notes), textScale: clampScale(s.textScale), noPanel: !!s.noPanel };
+        return { title: str(s.title), icon: str(s.icon) || '💡', bullets: arr(s.bullets || s.points).map(str).slice(0, 8), stat: { value: str(st.value), label: str(st.label) }, notes: str(s.notes), textScale: clampScale(s.textScale), noPanel: !!s.noPanel, free: normFree(s.free) };
       }),
-      closing: str(o.closing)
+      closing: str(o.closing),
+      coverFree: normFree(o.coverFree), endFree: normFree(o.endFree)
     };
   }
 
@@ -4014,6 +4022,7 @@
     $('slideCount').value = docs.slides.count;
     syncDocPills();
     renderThemePills();
+    renderColorPickers();
     renderDocImage();
     syncDocHint();
     $('docDlPptx').textContent = info ? '✏️ PowerPoint (แก้ไขต่อได้)' : '📊 PowerPoint (.pptx)';
@@ -4038,6 +4047,15 @@
       return '<button type="button" class="theme-pill btn-ghost !py-1.5 text-sm' + (docs.theme === k ? ' active' : '') + '" data-theme="' + k + '">' +
         '<span class="inline-block w-5 h-5 rounded-full ring-2 ring-white" style="background:linear-gradient(135deg,' + t.a + ',' + t.b + ')"></span>' + esc(t.th) + '</button>';
     }).join('');
+  }
+  function renderColorPickers() {
+    var b = THEMES[docs.theme] || THEMES.health, c = docs.colors, any = c.a || c.b || c.bg || c.bg2;
+    var f = function (k, label, def) {
+      return '<label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="color" data-color="' + k + '" value="' + (c[k] || def) + '" class="w-8 h-8 rounded-lg border border-slate-200 cursor-pointer p-0.5 bg-white">' + label + '</label>';
+    };
+    $('docColors').innerHTML = '<span class="font-medium text-slate-500">🎨 ปรับสีเอง</span>' + f('a', 'ส่วนหัว (สีที่ 1)', b.a) + f('b', 'ส่วนหัว (สีที่ 2)', b.b) +
+      f('bg', 'พื้นหลังด้านบน', b.soft) + f('bg2', 'พื้นหลังด้านล่าง', c.bg || b.soft) +
+      (any ? '<button type="button" data-color-reset class="text-indigo-600 hover:underline">↺ ใช้สีตามชุดสี</button>' : '');
   }
   function docImage() { return docs.useChar ? (docs.image || state.charImage || '') : ''; }
   function renderDocImage() {
@@ -4111,7 +4129,16 @@
     });
     $('themePills').addEventListener('click', function (e) {
       var b = e.target.closest('[data-theme]'); if (!b) return;
-      docs.theme = b.getAttribute('data-theme'); saveDocs(); renderThemePills(); renderDocPreviewSoon();
+      docs.theme = b.getAttribute('data-theme'); docs.colors = { a: '', b: '', bg: '', bg2: '' }; saveDocs(); renderThemePills(); renderColorPickers(); renderDocPreviewSoon();
+    });
+    $('docColors').addEventListener('input', function (e) {
+      var k = e.target.getAttribute('data-color'); if (!k) return;
+      docs.colors[k] = e.target.value; saveDocs(); renderDocPreviewSoon();
+    });
+    $('docColors').addEventListener('change', function (e) { if (e.target.getAttribute('data-color')) renderColorPickers(); });
+    $('docColors').addEventListener('click', function (e) {
+      if (!e.target.closest('[data-color-reset]')) return;
+      docs.colors = { a: '', b: '', bg: '', bg2: '' }; saveDocs(); renderColorPickers(); renderDocPreviewSoon();
     });
     $('docImg').addEventListener('change', function () {
       var f = this.files && this.files[0]; this.value = '';
@@ -4134,6 +4161,13 @@
     $('docEditor').addEventListener('click', onDocEditorClick);
     $('docPreview').addEventListener('click', function (e) {
       var b = e.target.closest('[data-dl]'); if (b) downloadOnePage(Number(b.getAttribute('data-dl')));
+      var fb = e.target.closest('[data-free]'); if (fb) openFree(Number(fb.getAttribute('data-free')));
+      var ub = e.target.closest('[data-unfree]');
+      if (ub) {
+        var C0 = curDoc().content, tg = freeTarget(C0, Number(ub.getAttribute('data-unfree')));
+        Swal.fire({ icon: 'warning', title: 'กลับไปจัดวางอัตโนมัติ?', text: 'การจัดวางอิสระของ' + tg.label + 'จะถูกลบ', showCancelButton: true, confirmButtonText: 'ใช่', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#e11d48' })
+          .then(function (r) { if (!r.isConfirmed) return; tg.set(null); saveDocs(); renderDocEditor(); renderDocPreview(); });
+      }
     });
     $('docDlPng').addEventListener('click', downloadDocPng);
     $('docDlPdf').addEventListener('click', downloadDocPdf);
@@ -4302,6 +4336,7 @@
       c.pages.forEach(function (p, pi) {
         h.push('<div class="ed-box space-y-2"><div class="flex items-center justify-between"><span class="font-semibold text-indigo-700">📄 หน้า ' + (pi + 1) + '</span>' +
           (c.pages.length > 1 ? edBtn('delPage', 'data-p="' + pi + '"', '🗑️ ลบหน้า', 'text-rose-500 hover:underline') : '') + '</div>');
+        if (p.free) h.push(freeNote());
         if (pi > 0) h.push(edIn('pages.' + pi + '.heading', p.heading, 'หัวข้อของหน้านี้'));
         h.push(layoutBox(p, pi));
         h.push('<div class="grid grid-cols-3 gap-2">' + edIn('pages.' + pi + '.highlight.value', p.highlight.value, 'ตัวเลขเด่น เช่น 80%') +
@@ -4319,12 +4354,12 @@
       h.push('<div class="ed-box">' + edLbl('📣 ข้อความเชิญชวน (หน้าสุดท้าย)') + edTa('cta', c.cta, 'เช่น ตรวจคัดกรองฟรีที่ รพ.สต. ใกล้บ้าน', 2) + edLbl('📚 แหล่งอ้างอิง') + edIn('source', c.source, 'เช่น กรมควบคุมโรค กระทรวงสาธารณสุข') + '</div>');
     } else {
       h.push('<div class="ed-box"><div class="font-semibold text-indigo-700">🏁 สไลด์ 1 · หน้าปก</div>' + edLbl('ชื่อเรื่อง') + edIn('title', c.title, 'ชื่อเรื่อง') + edLbl('คำอธิบาย') + edTa('subtitle', c.subtitle, 'คำอธิบายใต้ชื่อเรื่อง', 2) +
-        '<div class="text-xs text-slate-400 mt-1">ชื่อผู้นำเสนอ/หน่วยงาน แก้ได้ในกล่อง “รูปแบบชิ้นงาน”</div></div>');
+        '<div class="text-xs text-slate-400 mt-1">ชื่อผู้นำเสนอ/หน่วยงาน แก้ได้ในกล่อง “รูปแบบชิ้นงาน”</div>' + (c.coverFree ? '<div class="mt-2">' + freeNote() + '</div>' : '') + '</div>');
       c.slides.forEach(function (s, i) {
         var k = 'slides.' + i;
         h.push('<div class="ed-box space-y-1.5"><div class="flex items-center justify-between"><span class="font-semibold text-indigo-700">สไลด์ ' + (i + 2) + '</span><span class="flex gap-3">' +
           edBtn('upSlide', 'data-i="' + i + '"', '↑') + edBtn('downSlide', 'data-i="' + i + '"', '↓') + edBtn('dupSlide', 'data-i="' + i + '"', '⧉ ทำซ้ำ') +
-          (c.slides.length > 1 ? edBtn('delSlide', 'data-i="' + i + '"', '🗑️ ลบ', 'text-rose-500 hover:underline') : '') + '</span></div>' +
+          (c.slides.length > 1 ? edBtn('delSlide', 'data-i="' + i + '"', '🗑️ ลบ', 'text-rose-500 hover:underline') : '') + '</span></div>' + (s.free ? freeNote() : '') +
           '<div class="flex gap-2">' + edIn(k + '.icon', s.icon, '😀', '!w-14 text-center') + edIn(k + '.title', s.title, 'หัวข้อสไลด์') + '</div>' +
           edTa(k + '.bullets', s.bullets, 'บรรทัดละ 1 ข้อ', Math.max(3, s.bullets.length), true) +
           '<div class="grid grid-cols-3 gap-2">' + edIn(k + '.stat.value', s.stat.value, 'ตัวเลขเด่น') + '<div class="col-span-2">' + edIn(k + '.stat.label', s.stat.label, 'คำอธิบายตัวเลข (ไม่บังคับ)') + '</div></div>' +
@@ -4333,7 +4368,7 @@
           edTa(k + '.notes', s.notes, '🎤 โน้ตผู้บรรยาย (อยู่ในไฟล์ PowerPoint)', 2) + '</div>');
       });
       if (c.slides.length < 30) h.push(edBtn('addSlide', '', '➕ เพิ่มสไลด์', 'btn-soft !py-1.5 w-full'));
-      h.push('<div class="ed-box"><div class="font-semibold text-indigo-700">🙏 สไลด์สุดท้าย · ขอบคุณ</div>' + edLbl('ข้อความสรุป') + edTa('closing', c.closing, 'ข้อความที่อยากให้ผู้ฟังจำ', 2) + '</div>');
+      h.push('<div class="ed-box"><div class="font-semibold text-indigo-700">🙏 สไลด์สุดท้าย · ขอบคุณ</div>' + edLbl('ข้อความสรุป') + edTa('closing', c.closing, 'ข้อความที่อยากให้ผู้ฟังจำ', 2) + (c.endFree ? '<div class="mt-2">' + freeNote() + '</div>' : '') + '</div>');
     }
     $('docEditor').innerHTML = h.join('');
     Array.prototype.forEach.call($('docEditor').querySelectorAll('textarea'), autoSize);
@@ -4469,8 +4504,8 @@
   function layoutInfo(c, C, pi, img, W, H, f, draw) {
     var T = theme(), page = C.pages[pi], n = C.pages.length, last = pi === n - 1, pad = 56, footH = 64;
     if (draw) {
-      c.fillStyle = T.soft; c.fillRect(0, 0, W, H);
-      rec({ t: 'rect', x: 0, y: 0, w: W, h: H, fill: T.soft });
+      fillBg(c, 0, 0, W, H, T.soft, T.soft2);
+      rec({ t: 'rect', x: 0, y: 0, w: W, h: H, fill: T.soft, fill2: T.soft2 || '', bg: true });
       bubbleList(W, H).forEach(function (b) { circleFill(c, b[0], b[1], b[2], rgba(T.a, 0.06)); });
     }
     var y, bandH, aud = getAudience();
@@ -4562,7 +4597,7 @@
         });
         REC_PAUSE = false;
         c.font = F(400, 25 * f);
-        if (m.pts.length) rec({ t: 'bullets', items: m.pts.map(function (p) { return wrapText(c, p, m.pw); }), x: x + cp, y: py0, w: cw - cp * 2, h: m.ph, size: 25 * f, lh: 37 * f, gap: 8 * f, indent: 26, color: '#334155' });
+        if (m.pts.length) rec({ t: 'bullets', items: m.pts.map(function (p) { return wrapText(c, p, m.pw); }), texts: m.pts, dot: T.a, x: x + cp, y: py0, w: cw - cp * 2, h: m.ph, size: 25 * f, lh: 37 * f, gap: 8 * f, indent: 26, color: '#334155' });
       });
       y += rowH + gap;
     });
@@ -4610,8 +4645,14 @@
     return out;
   }
   var HITS = null;
-  function drawInfoPage(C, pi, img, scale) {
+  function drawInfoPage(C, pi, img, scale, auto) {
     var sz = INFO_SIZES[docs.info.size] || INFO_SIZES.a4, page = C.pages[pi];
+    if (page.free && !auto) {
+      var fo = newCanvas(sz.w, sz.h, scale);
+      drawEls(fo.c, page.free.els, img);
+      fo.cv._page = pi; fo.cv._free = true;
+      return fo.cv;
+    }
     var o = newCanvas(sz.w, sz.h, scale);
     var need = function (k) { return layoutInfo(o.c, C, pi, img, sz.w, sz.h, k, false); };
     var f = 1, manual = Number(page.textScale) || 0;
@@ -4635,21 +4676,23 @@
   }
   function drawSlideBg(c, kind, T) {
     if (kind === 'content') {
-      c.fillStyle = '#ffffff'; c.fillRect(0, 0, SW, SH);
-      c.fillStyle = rgba(T.a, 0.07); c.beginPath(); c.arc(SW - 40, 30, 170, 0, Math.PI * 2); c.fill();
-      c.fillStyle = rgba(T.b, 0.07); c.beginPath(); c.arc(SW - 150, SH + 40, 120, 0, Math.PI * 2); c.fill();
+      if (T.custom) fillBg(c, 0, 0, SW, SH, T.soft, T.soft2); else { c.fillStyle = '#ffffff'; c.fillRect(0, 0, SW, SH); }
+      rec({ t: 'rect', x: 0, y: 0, w: SW, h: SH, fill: T.custom ? T.soft : '#ffffff', fill2: T.custom ? (T.soft2 || '') : '', bg: true });
+      circleFill(c, SW - 40, 30, 170, rgba(T.a, 0.07));
+      circleFill(c, SW - 150, SH + 40, 120, rgba(T.b, 0.07));
       c.fillStyle = gradFill(c, 0, 0, 14, SH, T); c.fillRect(0, 0, 14, SH);
+      rec({ t: 'grad', x: 0, y: 0, w: 14, h: SH, r: 0 });
       return;
     }
     c.fillStyle = gradFill(c, 0, 0, SW, SH, T); c.fillRect(0, 0, SW, SH);
-    c.fillStyle = 'rgba(255,255,255,.09)';
-    c.beginPath(); c.arc(SW - 120, 60, 260, 0, Math.PI * 2); c.fill();
-    c.beginPath(); c.arc(90, SH - 20, 170, 0, Math.PI * 2); c.fill();
-    c.fillStyle = 'rgba(255,255,255,.06)';
-    c.beginPath(); c.arc(SW * 0.55, SH + 80, 200, 0, Math.PI * 2); c.fill();
+    rec({ t: 'grad', x: 0, y: 0, w: SW, h: SH, r: 0, bg: true });
+    circleFill(c, SW - 120, 60, 260, 'rgba(255,255,255,.09)');
+    circleFill(c, 90, SH - 20, 170, 'rgba(255,255,255,.09)');
+    circleFill(c, SW * 0.55, SH + 80, 200, 'rgba(255,255,255,.06)');
   }
-  function drawSlide(C, item, idx, total, img, scale) {
-    var T = theme(), o = newCanvas(SW, SH, scale), c = o.c, aud = getAudience();
+  function drawSlide(C, item, idx, total, img, scale, auto) {
+    var T = theme(), o = newCanvas(SW, SH, scale), c = o.c, aud = getAudience(), fr = auto ? null : slideFree(C, item);
+    if (fr) { drawEls(c, fr.els, img); o.cv._free = true; return o.cv; }
     drawSlideBg(c, item.type, T);
     if (item.type === 'cover') {
       var hasImg = !!img, R = 150;
@@ -4663,12 +4706,15 @@
       var y = (SH - th) / 2;
       c.font = F(500, 19); var pill = '💚 สำหรับ' + aud.th, pw = c.measureText(pill).width + 30;
       roundRectPath(c, 80, y, pw, 34, 17); c.fillStyle = 'rgba(255,255,255,.2)'; c.fill();
+      rec({ t: 'rect', x: 80, y: y, w: pw, h: 34, r: 17, fill: 'rgba(255,255,255,.2)' });
       c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillText(pill, 95, y + 18);
+      rec({ t: 'text', text: pill, x: 95, y: y, w: pw - 20, h: 34, size: 19, weight: 500, color: '#ffffff', align: 'left', lh: 34, valign: 'middle' });
       y += 52;
       y += textBlock(c, C.title, 80, y, tw, F(700, 60 * f), 74 * f, '#fff', true);
       if (C.subtitle) y += 18 + textBlock(c, C.subtitle, 80, y + 18, tw, F(400, 27 * f), 40 * f, 'rgba(255,255,255,.92)', true);
       if (docs.presenter || docs.org) {
-        y += 30; c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(80, y, 90, 4); y += 22;
+        y += 30; c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(80, y, 90, 4);
+        rec({ t: 'rect', x: 80, y: y, w: 90, h: 4, fill: 'rgba(255,255,255,.6)' }); y += 22;
         if (docs.presenter) textBlock(c, docs.presenter, 80, y, tw, F(500, 23), 32, '#fff', true);
         if (docs.org) textBlock(c, docs.org, 80, y + (docs.presenter ? 32 : 0), tw, F(400, 20), 30, 'rgba(255,255,255,.85)', true);
       }
@@ -4699,11 +4745,16 @@
       textBlock(c, s.title, 80, 56, SW - 160, F(700, 42 * g), 54 * g, '#0f172a', true);
       var ly = 56 + tH + 14;
       c.fillStyle = gradFill(c, 80, ly, 90, 6, T); roundRectPath(c, 80, ly, 90, 6, 3); c.fill();
+      rec({ t: 'grad', x: 80, y: ly, w: 90, h: 6, r: 3 });
       var by = ly + 34, top = by;
+      REC_PAUSE = true;
       bl.forEach(function (b) {
         c.beginPath(); c.arc(80 + 9, by + 40 * g / 2, 7, 0, Math.PI * 2); c.fillStyle = T.a; c.fill();
         by += textBlock(c, b, 80 + 34, by, bw - 34, F(400, 27 * g), 40 * g, '#334155', true) + 16 * g;
       });
+      REC_PAUSE = false;
+      c.font = F(400, 27 * g);
+      if (bl.length) rec({ t: 'bullets', items: bl.map(function (b) { return wrapText(c, b, bw - 34); }), texts: bl, dot: T.a, x: 80, y: top, w: bw, h: by - top - 16 * g, size: 27 * g, lh: 40 * g, gap: 16 * g, indent: 34, color: '#334155' });
       var px = SW - 80 - pW, pcy = Math.max(top + 150, (top + SH - 70) / 2);
       if (s.noPanel) { /* text uses the full width */ }
       else if (hasStat) {
@@ -4712,23 +4763,584 @@
         shadowCard(c, px, py, pW, ph, 28, T.soft);
         c.font = F(700, 64); c.fillStyle = T.accent; c.textAlign = 'center'; c.textBaseline = 'middle';
         c.fillText(str(s.stat.value), px + pW / 2, py + 72, pW - 30);
+        rec({ t: 'text', text: str(s.stat.value), x: px + 15, y: py + 40, w: pW - 30, h: 64, size: 64, weight: 700, color: T.accent, align: 'center', lh: 64, valign: 'middle' });
         textBlock(c, s.stat.label, px + 25, py + 120, pW - 50, F(500, 22), 32, '#334155', true, 'center');
       } else {
-        c.beginPath(); c.arc(px + pW / 2, pcy, 118, 0, Math.PI * 2); c.fillStyle = rgba(T.a, 0.10); c.fill();
-        c.beginPath(); c.arc(px + pW / 2, pcy, 88, 0, Math.PI * 2); c.fillStyle = rgba(T.b, 0.12); c.fill();
+        circleFill(c, px + pW / 2, pcy, 118, rgba(T.a, 0.10));
+        circleFill(c, px + pW / 2, pcy, 88, rgba(T.b, 0.12));
         c.font = F(400, 96); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000';
         c.fillText(s.icon || '💡', px + pW / 2, pcy + 6);
+        rec({ t: 'text', text: s.icon || '💡', x: px, y: pcy - 54, w: pW, h: 120, size: 96, weight: 400, color: '#000000', align: 'center', lh: 120, valign: 'middle' });
       }
       c.font = F(400, 16); c.fillStyle = '#94a3b8'; c.textBaseline = 'middle';
       c.textAlign = 'left'; c.fillText([C.title, docs.org].map(str).filter(Boolean).join(' · '), 80, SH - 32, SW - 300);
       c.textAlign = 'right'; c.fillText((idx + 1) + ' / ' + total, SW - 60, SH - 32);
+      var foot = [C.title, docs.org].map(str).filter(Boolean).join(' · ');
+      if (foot) rec({ t: 'text', text: foot, x: 80, y: SH - 47, w: SW - 300, h: 30, size: 16, weight: 400, color: '#94a3b8', align: 'left', lh: 30, valign: 'middle' });
+      rec({ t: 'text', text: (idx + 1) + ' / ' + total, x: SW - 260, y: SH - 47, w: 200, h: 30, size: 16, weight: 400, color: '#94a3b8', align: 'right', lh: 30, valign: 'middle' });
     }
     return o.cv;
   }
 
+  /* ---------- free layout: every text / icon / picture / box can be moved, resized, recoloured, added or removed ---------- */
+  var elImgs = {}; // custom picture src -> Image
+  function hexA(s) {
+    s = String(s || '#000000').trim();
+    if (/^#[0-9a-f]{3}$/i.test(s)) s = '#' + s[1] + s[1] + s[2] + s[2] + s[3] + s[3];
+    if (/^#[0-9a-f]{6}$/i.test(s)) return { hex: s.toLowerCase(), a: 1 };
+    var m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec(s);
+    if (m) return { hex: '#' + [m[1], m[2], m[3]].map(function (v) { return ('0' + Number(v).toString(16)).slice(-2); }).join(''), a: m[4] === undefined ? 1 : Number(m[4]) };
+    return { hex: '#000000', a: 1 };
+  }
+  function colA(hex, a) { return a === undefined || a >= 1 ? hex : rgba(hex, a); }
+  function num(v, d) { v = Number(v); return isFinite(v) ? v : d; }
+  function isHex(s) { return /^#[0-9a-f]{6}$/i.test(String(s || '')); }
+  function normEl(e) {
+    if (!e || !/^(box|text|bullets|img)$/.test(e.t)) return null;
+    var o = { t: e.t, x: num(e.x, 0), y: num(e.y, 0), w: Math.max(4, num(e.w, 100)), h: Math.max(4, num(e.h, 40)), alpha: Math.min(1, Math.max(0.05, num(e.alpha, 1))) };
+    if (e.lock) o.lock = true;
+    if (e.t === 'box') {
+      o.shape = e.shape === 'ellipse' ? 'ellipse' : 'rect';
+      o.fill = isHex(e.fill) ? e.fill : '#ffffff'; o.fill2 = isHex(e.fill2) ? e.fill2 : '';
+      o.gdir = e.gdir === 'v' ? 'v' : 'd'; o.r = Math.max(0, num(e.r, 0)); o.shadow = !!e.shadow; o.band = !!e.band; o.deco = num(e.deco, 0);
+    } else if (e.t === 'img') {
+      o.src = /^data:image\//.test(e.src || '') ? e.src : ''; o.shape = e.shape === 'rect' ? 'rect' : 'circle';
+      o.ring = Math.max(0, num(e.ring, 0)); o.r = Math.max(0, num(e.r, 0));
+    } else {
+      o.size = Math.min(400, Math.max(6, num(e.size, 28)));
+      o.weight = [300, 400, 500, 600, 700].indexOf(num(e.weight, 400)) >= 0 ? num(e.weight, 400) : 400;
+      o.color = isHex(e.color) ? e.color : '#0f172a';
+      o.align = /^(left|center|right)$/.test(e.align) ? e.align : 'left';
+      o.lh = Math.min(3, Math.max(0.8, num(e.lh, 1.4)));
+      if (e.t === 'text') o.text = String(e.text == null ? '' : e.text).slice(0, 3000);
+      else { o.items = arr(e.items).map(function (s) { return String(s); }).slice(0, 40); o.dot = isHex(e.dot) ? e.dot : '#0ea5e9'; o.gap = Math.min(3, Math.max(0, num(e.gap, 0.32))); }
+    }
+    return o;
+  }
+  function normFree(f) {
+    if (!f || !Array.isArray(f.els)) return null;
+    var els = f.els.map(normEl).filter(Boolean).slice(0, 400);
+    return els.length ? { els: els } : null;
+  }
+  function fillBg(c, x, y, w, h, f1, f2) {
+    if (f2) { var g = c.createLinearGradient(x, y, x, y + h); g.addColorStop(0, f1); g.addColorStop(1, f2); c.fillStyle = g; }
+    else c.fillStyle = f1;
+    c.fillRect(x, y, w, h);
+  }
+  function elFill(c, e) {
+    if (!e.fill2) return e.fill;
+    var g = e.gdir === 'v' ? c.createLinearGradient(e.x, e.y, e.x, e.y + e.h) : c.createLinearGradient(e.x, e.y, e.x + e.w, e.y + e.h);
+    g.addColorStop(0, e.fill); g.addColorStop(1, e.fill2);
+    return g;
+  }
+  function elLines(c, e) {
+    c.font = F(e.weight, e.size);
+    var out = [];
+    String(e.text).split('\n').forEach(function (p) { if (!p.trim()) out.push(''); else out = out.concat(wrapText(c, p, Math.max(10, e.w))); });
+    return out;
+  }
+  function drawEl(c, e, img) {
+    c.save();
+    c.globalAlpha = e.alpha == null ? 1 : e.alpha;
+    if (e.t === 'box') {
+      if (e.band) {
+        c.save(); roundRectPath(c, e.x, e.y - e.r - 4, e.w, e.h + e.r + 4, Math.min(e.r, e.w / 2, (e.h + e.r + 4) / 2)); c.clip();
+        c.fillStyle = elFill(c, e); c.fillRect(e.x, e.y, e.w, e.h);
+        if (e.deco) {
+          c.fillStyle = 'rgba(255,255,255,.10)';
+          (e.deco === 1 ? [[e.x + e.w - 90, e.y + 30, 190], [e.x + 80, e.y + e.h + 10, 120]] : [[e.x + e.w - 70, e.y + 10, 150]]).forEach(function (b) { c.beginPath(); c.arc(b[0], b[1], b[2], 0, Math.PI * 2); c.fill(); });
+        }
+        c.restore();
+      } else {
+        if (e.shadow) { c.shadowColor = 'rgba(15,23,42,.10)'; c.shadowBlur = 24; c.shadowOffsetY = 8; }
+        if (e.shape === 'ellipse') { c.beginPath(); c.ellipse(e.x + e.w / 2, e.y + e.h / 2, e.w / 2, e.h / 2, 0, 0, Math.PI * 2); }
+        else roundRectPath(c, e.x, e.y, e.w, e.h, Math.min(e.r, e.w / 2, e.h / 2));
+        c.fillStyle = elFill(c, e); c.fill();
+      }
+      if (e.fill2 || e.band) rec({ t: 'elimg', el: e, x: e.x, y: e.y, w: e.w, h: e.h });
+      else rec({ t: e.shape === 'ellipse' ? 'ellipse' : 'rect', x: e.x, y: e.y, w: e.w, h: e.h, r: e.r, fill: colA(e.fill, e.alpha), shadow: e.shadow });
+    } else if (e.t === 'text') {
+      var ls = elLines(c, e), lh = e.size * e.lh;
+      e.h = Math.max(lh, ls.length * lh);
+      c.fillStyle = e.color; c.textBaseline = 'top'; c.textAlign = e.align;
+      var ax = e.align === 'center' ? e.x + e.w / 2 : e.align === 'right' ? e.x + e.w : e.x;
+      ls.forEach(function (l, i) { c.fillText(l, ax, e.y + i * lh + (lh - e.size * 1.18) / 2); });
+      rec({ t: 'text', text: e.text, lines: ls, x: e.x, y: e.y, w: e.w, h: e.h, size: e.size, weight: e.weight, color: colA(e.color, e.alpha), align: e.align, lh: lh });
+    } else if (e.t === 'bullets') {
+      c.font = F(e.weight, e.size);
+      var lh2 = e.size * e.lh, gap = e.size * e.gap, ind = Math.round(e.size * 1.05), py = e.y, items = [];
+      e.items.forEach(function (it) {
+        if (!str(it)) return;
+        var bl = wrapText(c, str(it), Math.max(10, e.w - ind));
+        c.beginPath(); c.arc(e.x + ind * 0.28, py + lh2 / 2, Math.max(2.5, e.size * 0.22), 0, Math.PI * 2); c.fillStyle = e.dot; c.fill();
+        c.fillStyle = e.color; c.textBaseline = 'top'; c.textAlign = 'left';
+        bl.forEach(function (l, i) { c.fillText(l, e.x + ind, py + i * lh2 + (lh2 - e.size * 1.18) / 2); });
+        py += bl.length * lh2 + gap; items.push(bl);
+      });
+      e.h = Math.max(lh2, py - e.y - (items.length ? gap : 0));
+      if (items.length) rec({ t: 'bullets', items: items, x: e.x, y: e.y, w: e.w, h: e.h, size: e.size, lh: lh2, gap: gap, indent: ind, color: colA(e.color, e.alpha), weight: e.weight });
+    } else if (e.t === 'img') {
+      var im = e.src ? elImgs[e.src] : img, circ = e.shape === 'circle', cx = e.x + e.w / 2, cy = e.y + e.h / 2;
+      var path = function (g) {
+        c.beginPath();
+        if (circ) c.ellipse(cx, cy, e.w / 2 + g, e.h / 2 + g, 0, 0, Math.PI * 2);
+        else roundRectPath(c, e.x - g, e.y - g, e.w + g * 2, e.h + g * 2, Math.min(e.r + g, (e.w + g * 2) / 2, (e.h + g * 2) / 2));
+      };
+      if (e.ring) { path(e.ring); c.fillStyle = 'rgba(255,255,255,.95)'; c.fill(); }
+      c.save(); path(0); c.clip();
+      if (im) {
+        var k = Math.max(e.w / im.naturalWidth, e.h / im.naturalHeight), dw = im.naturalWidth * k, dh = im.naturalHeight * k;
+        c.fillStyle = '#fff'; c.fillRect(e.x, e.y, e.w, e.h);
+        c.drawImage(im, cx - dw / 2, cy - dh / 2 + (circ && dh > dw ? (dh - dw) * 0.18 : 0), dw, dh);
+      } else {
+        c.fillStyle = '#e2e8f0'; c.fillRect(e.x, e.y, e.w, e.h);
+        c.font = F(400, Math.min(e.w, e.h) * 0.4); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#94a3b8'; c.fillText('🖼️', cx, cy);
+      }
+      c.restore();
+      rec({ t: 'img2', x: e.x, y: e.y, w: e.w, h: e.h, src: e.src, shape: e.shape, ring: e.ring, r: e.r });
+    }
+    c.restore();
+  }
+  function drawEls(c, els, img) { els.forEach(function (e) { drawEl(c, e, img); }); }
+  // one element as a picture (gradients / header bands in PowerPoint)
+  function elImage(e) {
+    var o = newCanvas(Math.max(1, e.w), Math.max(1, e.h), 1), cp = normEl(e);
+    cp.shadow = false;
+    o.c.translate(-e.x, -e.y);
+    var p = REC_PAUSE; REC_PAUSE = true;
+    try { drawEl(o.c, cp, null); } finally { REC_PAUSE = p; }
+    // solid rectangles (e.g. page background) compress far better as JPEG
+    var opaque = cp.shape === 'rect' && !cp.band && !cp.r && cp.alpha >= 1;
+    return (opaque ? o.cv.toDataURL('image/jpeg', 0.9) : o.cv.toDataURL('image/png')).replace(/^data:/, '');
+  }
+  // auto layout drawing ops -> editable elements
+  function opsToEls(ops, T) {
+    var out = [];
+    ops.forEach(function (o) {
+      var e = null, ca;
+      if (o.t === 'rect') {
+        ca = hexA(o.fill);
+        e = { t: 'box', x: o.x, y: o.y, w: o.w, h: o.h, r: o.r || 0, fill: ca.hex, alpha: ca.a, shadow: !!o.shadow };
+        if (o.fill2) { e.fill2 = hexA(o.fill2).hex; e.gdir = 'v'; }
+        if (o.bg) e.lock = true;
+      } else if (o.t === 'circle') {
+        ca = hexA(o.fill);
+        e = { t: 'box', shape: 'ellipse', x: o.cx - o.r, y: o.cy - o.r, w: o.r * 2, h: o.r * 2, fill: ca.hex, alpha: ca.a };
+      } else if (o.t === 'band' || o.t === 'grad') {
+        e = { t: 'box', x: o.x, y: o.y, w: o.w, h: o.h, r: o.r || 0, fill: T.a, fill2: T.b, gdir: 'd', band: o.t === 'band', deco: o.deco || 0 };
+        if (o.bg) e.lock = true;
+      } else if (o.t === 'img') {
+        e = { t: 'img', x: o.cx - o.r, y: o.cy - o.r, w: o.r * 2, h: o.r * 2, ring: o.ring, shape: 'circle', src: '' };
+      } else if (o.t === 'text') {
+        ca = hexA(o.color);
+        var n = o.lines ? o.lines.length : 1;
+        e = { t: 'text', text: o.text, x: o.x, y: o.valign === 'middle' ? o.y + (o.h - n * o.lh) / 2 : o.y, w: o.w + (o.lines ? 0 : 4), size: o.size, weight: o.weight, color: ca.hex, alpha: ca.a, align: o.align, lh: o.lh / o.size };
+      } else if (o.t === 'bullets') {
+        ca = hexA(o.color);
+        e = { t: 'bullets', items: o.texts || o.items.map(function (l) { return l.join(' '); }), x: o.x, y: o.y, w: o.w, size: o.size, weight: 400, color: ca.hex, alpha: ca.a, lh: o.lh / o.size, gap: o.gap / o.size, dot: hexA(o.dot || T.a).hex };
+      }
+      if (e) { e = normEl(e); if (e) out.push(e); }
+    });
+    return out;
+  }
+  function allFree(C) {
+    var out = [];
+    if (!C) return out;
+    if (C.pages) C.pages.forEach(function (p) { if (p.free) out.push(p.free); });
+    if (C.slides) { C.slides.forEach(function (s) { if (s.free) out.push(s.free); }); if (C.coverFree) out.push(C.coverFree); if (C.endFree) out.push(C.endFree); }
+    return out;
+  }
+  function preloadEls(C) {
+    var srcs = [];
+    allFree(C).forEach(function (f) { f.els.forEach(function (e) { if (e.t === 'img' && e.src && srcs.indexOf(e.src) < 0) srcs.push(e.src); }); });
+    return Promise.all(srcs.map(function (s) { return loadImg(s).then(function (im) { elImgs[s] = im; }); }));
+  }
+  function slideFree(C, item) { return item.type === 'cover' ? C.coverFree : item.type === 'end' ? C.endFree : item.s.free; }
+  function freeTarget(C, i) {
+    if (docKind === 'info') { var p = C.pages[i]; return { get: function () { return p.free; }, set: function (v) { p.free = v; }, label: 'หน้า ' + (i + 1) }; }
+    var it = slideList(C)[i];
+    if (it.type === 'cover') return { get: function () { return C.coverFree; }, set: function (v) { C.coverFree = v; }, label: 'สไลด์ 1 · หน้าปก' };
+    if (it.type === 'end') return { get: function () { return C.endFree; }, set: function (v) { C.endFree = v; }, label: 'สไลด์สุดท้าย' };
+    return { get: function () { return it.s.free; }, set: function (v) { it.s.free = v; }, label: 'สไลด์ ' + (i + 1) };
+  }
+  function freeNote() {
+    return '<div class="text-xs rounded-xl bg-amber-50 border border-amber-200 text-amber-800 p-2">✏️ หน้านี้จัดวางอิสระอยู่ — ข้อความที่แก้ตรงนี้จะไม่เปลี่ยนในภาพ ให้แก้ที่ปุ่ม <b>✏️ จัดวาง</b> เหนือภาพตัวอย่าง (หรือดับเบิลคลิกที่ภาพ) หรือกด <b>↺ อัตโนมัติ</b> เพื่อกลับไปใช้ข้อความจากช่องนี้</div>';
+  }
+  function shrinkPic(file) {
+    return readAsDataUrl(file).then(function (du) {
+      return loadImg(du).then(function (im) {
+        if (!im) throw new Error('bad');
+        var k = Math.min(1, 900 / Math.max(im.naturalWidth, im.naturalHeight)), png = /png|gif|webp|svg/.test(file.type);
+        var cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(im.naturalWidth * k)); cv.height = Math.max(1, Math.round(im.naturalHeight * k));
+        var c = cv.getContext('2d');
+        if (!png) { c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height); }
+        c.drawImage(im, 0, 0, cv.width, cv.height);
+        return { src: png ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', 0.86), w: cv.width, h: cv.height };
+      });
+    });
+  }
+
+  /* free layout editor (modal) */
+  var FE = null;
+  var FE_ICONS = ['✅', '⭐', '💡', '❤️', '💚', '🏥', '🩺', '💊', '💉', '🦟', '🍎', '🥗', '💧', '🏃', '😷', '🧼', '📞', '📍', '⚠️', '🚫', '👍', '👨‍⚕️', '👩‍⚕️', '📣'];
+  function openFree(i) {
+    var C = curDoc().content; if (!C) return;
+    var info = docKind === 'info', sz = INFO_SIZES[docs.info.size] || INFO_SIZES.a4;
+    Promise.all([docFontsReady(), loadImg(docImage()), preloadEls(C)]).then(function (r) {
+      var img = r[1], target = freeTarget(C, i), els;
+      if (target.get()) els = JSON.parse(JSON.stringify(target.get().els));
+      else {
+        var ops = [], list = info ? null : slideList(C);
+        REC = ops;
+        try { if (info) drawInfoPage(C, i, img, 0.1, true); else drawSlide(C, list[i], i, list.length, img, 0.1, true); }
+        finally { REC = null; REC_PAUSE = false; }
+        els = opsToEls(ops, theme());
+      }
+      FE = { i: i, info: info, W: info ? sz.w : SW, H: info ? sz.h : SH, img: img, els: els, sel: -1, undo: [], target: target, dirty: !target.get(), wasFree: !!target.get(), zoom: 0 };
+      buildFreeModal();
+    });
+  }
+  function feBtn(act, label, title, cls) {
+    return '<button type="button" data-fe="' + act + '" title="' + (title || '') + '" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:border-indigo-300 hover:bg-indigo-50 whitespace-nowrap ' + (cls || '') + '">' + label + '</button>';
+  }
+  function buildFreeModal() {
+    closeFreeModal(true);
+    var m = document.createElement('div');
+    m.id = 'feModal';
+    m.className = 'fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-sm flex p-2 sm:p-4';
+    m.innerHTML =
+      '<div class="bg-white rounded-2xl shadow-2xl w-full flex flex-col overflow-hidden">' +
+      '<div class="flex flex-wrap items-center gap-1.5 p-2 border-b border-slate-100 bg-slate-50 text-sm">' +
+      '<span class="font-semibold text-indigo-700 mr-1">✏️ จัดวางอิสระ · ' + esc(FE.target.label) + '</span>' +
+      feBtn('addText', '🔤 ข้อความ', 'เพิ่มข้อความ') + feBtn('addBullets', '📋 รายการ', 'เพิ่มรายการแบบมีจุด') + feBtn('addIcon', '😀 ไอคอน', 'เพิ่มไอคอน') +
+      feBtn('addBox', '▭ กล่อง', 'เพิ่มกล่องสี่เหลี่ยม') + feBtn('addCircle', '◯ วงกลม', 'เพิ่มวงกลม') + feBtn('addLogo', '🧑 โลโก้/ตัวละคร', 'เพิ่มรูปตัวละครหรือโลโก้') + feBtn('addPic', '🖼️ อัปโหลดรูป', 'เพิ่มรูปจากเครื่อง') +
+      '<span class="w-px h-6 bg-slate-200 mx-1"></span>' + feBtn('undo', '↶', 'ย้อนกลับ (Ctrl+Z)') + feBtn('zoomOut', '－', 'ย่อมุมมอง') + feBtn('zoomFit', 'พอดีจอ', 'ขนาดพอดีจอ') + feBtn('zoomIn', '＋', 'ขยายมุมมอง') +
+      '<span class="flex-1"></span>' +
+      (FE.wasFree ? feBtn('reset', '↺ กลับเป็นอัตโนมัติ', 'ทิ้งการจัดวางอิสระของหน้านี้', 'text-rose-600') : '') +
+      feBtn('cancel', 'ยกเลิก', 'ปิดโดยไม่บันทึก') +
+      '<button type="button" data-fe="done" class="px-4 py-1.5 rounded-lg bg-indigo-500 hover:bg-indigo-600 text-white font-medium">✔ บันทึก</button>' +
+      '<input type="file" id="fePicFile" accept="image/*" class="hidden"></div>' +
+      '<div class="flex-1 flex min-h-0">' +
+      '<div id="feWrap" class="flex-1 overflow-auto bg-slate-200/70 p-6"><div id="feStage" class="relative mx-auto shadow-xl bg-white touch-none select-none">' +
+      '<canvas id="feCanvas" class="block w-full h-full"></canvas><div id="feSel" class="absolute hidden pointer-events-none"></div></div></div>' +
+      '<div id="feProps" class="w-72 shrink-0 border-l border-slate-100 overflow-y-auto p-3 text-sm space-y-2"></div></div></div>';
+    document.body.appendChild(m);
+    document.body.style.overflow = 'hidden';
+    m.addEventListener('click', onFeClick);
+    $('fePicFile').addEventListener('change', onFePic);
+    var st = $('feStage');
+    st.addEventListener('pointerdown', onFeDown);
+    st.addEventListener('pointermove', onFeMove);
+    st.addEventListener('pointerup', onFeUp);
+    st.addEventListener('pointercancel', onFeUp);
+    st.addEventListener('dblclick', function () { var t = $('feProps').querySelector('textarea'); if (t) { t.focus(); t.select(); } });
+    var pr = $('feProps');
+    pr.addEventListener('focusin', function (e) { if (e.target.matches('[data-p]')) feSnap(); });
+    pr.addEventListener('input', function (e) { if (e.target.matches('[data-p]')) feSetProp(e.target, false); });
+    pr.addEventListener('change', function (e) { if (e.target.matches('[data-p]')) feSetProp(e.target, true); });
+    document.addEventListener('keydown', onFeKey, true);
+    window.addEventListener('resize', feFit);
+    feFit();
+    renderFeProps();
+    requestAnimationFrame(feFit);
+  }
+  function closeFreeModal(quiet) {
+    var m = $('feModal'); if (!m) return;
+    m.remove();
+    document.body.style.overflow = '';
+    document.removeEventListener('keydown', onFeKey, true);
+    window.removeEventListener('resize', feFit);
+    if (!quiet) FE = null;
+  }
+  function feFit() {
+    if (!FE || !$('feWrap')) return;
+    var wr = $('feWrap');
+    if (!FE.zoom) FE.zoomV = Math.max(0.2, Math.min((wr.clientWidth - 48) / FE.W, (wr.clientHeight - 48) / FE.H));
+    else FE.zoomV = FE.zoom;
+    var st = $('feStage');
+    st.style.width = Math.round(FE.W * FE.zoomV) + 'px'; st.style.height = Math.round(FE.H * FE.zoomV) + 'px';
+    feDraw();
+  }
+  function feDraw() {
+    var cv = $('feCanvas'); if (!cv || !FE) return;
+    var s = FE.zoomV * Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(FE.W * s); cv.height = Math.round(FE.H * s);
+    var c = cv.getContext('2d');
+    c.setTransform(s, 0, 0, s, 0, 0);
+    c.fillStyle = '#fff'; c.fillRect(0, 0, FE.W, FE.H);
+    drawEls(c, FE.els, FE.img);
+    feSelBox();
+  }
+  function feSelBox() {
+    var box = $('feSel'), e = FE.els[FE.sel];
+    if (!e) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+    var z = FE.zoomV;
+    box.classList.remove('hidden');
+    box.className = 'absolute pointer-events-none ' + (e.lock ? 'outline-dashed outline-2 outline-amber-400' : 'outline outline-2 outline-indigo-500');
+    box.style.left = (e.x * z) + 'px'; box.style.top = (e.y * z) + 'px';
+    box.style.width = Math.max(4, e.w * z) + 'px'; box.style.height = Math.max(4, e.h * z) + 'px';
+    if (e.lock) { box.innerHTML = ''; return; }
+    var hs = e.t === 'text' || e.t === 'bullets' ? ['nw', 'ne', 'sw', 'se', 'e', 'w'] : ['nw', 'ne', 'sw', 'se', 'n', 's', 'e', 'w'];
+    var pos = { nw: 'left:-7px;top:-7px', ne: 'right:-7px;top:-7px', sw: 'left:-7px;bottom:-7px', se: 'right:-7px;bottom:-7px', n: 'left:calc(50% - 6px);top:-7px', s: 'left:calc(50% - 6px);bottom:-7px', e: 'right:-7px;top:calc(50% - 6px)', w: 'left:-7px;top:calc(50% - 6px)' };
+    var cur = { nw: 'nwse', se: 'nwse', ne: 'nesw', sw: 'nesw', n: 'ns', s: 'ns', e: 'ew', w: 'ew' };
+    box.innerHTML = hs.map(function (h) {
+      return '<span data-h="' + h + '" class="absolute w-3 h-3 rounded-sm bg-white border-2 border-indigo-500 pointer-events-auto" style="' + pos[h] + ';cursor:' + cur[h] + '-resize"></span>';
+    }).join('');
+  }
+  function fePt(ev) {
+    var r = $('feStage').getBoundingClientRect();
+    return { x: (ev.clientX - r.left) / FE.zoomV, y: (ev.clientY - r.top) / FE.zoomV };
+  }
+  function feHit(p) {
+    var lockHit = -1;
+    for (var k = FE.els.length - 1; k >= 0; k--) {
+      var e = FE.els[k];
+      if (p.x >= e.x && p.x <= e.x + e.w && p.y >= e.y && p.y <= e.y + e.h) { if (!e.lock) return k; if (lockHit < 0) lockHit = k; }
+    }
+    return lockHit;
+  }
+  function feSnap() {
+    FE.undo.push(JSON.stringify(FE.els));
+    if (FE.undo.length > 80) FE.undo.shift();
+    FE.dirty = true;
+  }
+  function onFeDown(ev) {
+    if (!FE || ev.button) return;
+    var h = ev.target.getAttribute && ev.target.getAttribute('data-h'), p = fePt(ev);
+    if (!h) {
+      var k = feHit(p);
+      if (k !== FE.sel) { FE.sel = k; renderFeProps(); feSelBox(); }
+      if (k < 0 || FE.els[k].lock) return;
+    }
+    var e = FE.els[FE.sel];
+    FE.drag = { h: h || 'move', p0: p, s: JSON.parse(JSON.stringify(e)), moved: false };
+    try { $('feStage').setPointerCapture(ev.pointerId); } catch (er) { /* ignore */ }
+    ev.preventDefault();
+  }
+  function onFeMove(ev) {
+    if (!FE) return;
+    var d = FE.drag, p = fePt(ev);
+    if (!d) { var k = feHit(p); $('feStage').style.cursor = k >= 0 && !FE.els[k].lock ? 'move' : 'default'; return; }
+    var dx = p.x - d.p0.x, dy = p.y - d.p0.y;
+    if (!d.moved) { if (Math.abs(dx) + Math.abs(dy) < 2) return; d.moved = true; feSnap(); }
+    var e = FE.els[FE.sel], s = d.s, h = d.h;
+    if (h === 'move') {
+      var nx = s.x + dx, ny = s.y + dy;
+      // gentle snapping to the page centre and edges
+      if (Math.abs(nx + s.w / 2 - FE.W / 2) < 8) nx = FE.W / 2 - s.w / 2;
+      if (Math.abs(nx) < 8) nx = 0; if (Math.abs(nx + s.w - FE.W) < 8) nx = FE.W - s.w;
+      e.x = Math.round(nx); e.y = Math.round(ny);
+    } else {
+      var x = s.x, y = s.y, w = s.w, hh = s.h;
+      if (h.indexOf('e') >= 0) w = s.w + dx;
+      if (h.indexOf('w') >= 0) { w = s.w - dx; x = s.x + dx; }
+      if (h.indexOf('s') >= 0) hh = s.h + dy;
+      if (h.indexOf('n') >= 0) { hh = s.h - dy; y = s.y + dy; }
+      if (w < 16) { if (h.indexOf('w') >= 0) x -= 16 - w; w = 16; }
+      if (hh < 16) { if (h.indexOf('n') >= 0) y -= 16 - hh; hh = 16; }
+      if ((e.t === 'text' || e.t === 'bullets') && h.length === 2) {
+        // corner on text: scale the letters together with the box
+        var kk = w / s.w;
+        e.size = Math.max(6, Math.round(s.size * kk * 10) / 10);
+        if (h.indexOf('n') >= 0) y = s.y + s.h - s.h * kk; else y = s.y;
+      } else if (e.t === 'img' && e.shape === 'circle') {
+        hh = w; if (h.indexOf('n') >= 0) y = s.y + s.h - w;
+      }
+      e.x = Math.round(x); e.y = Math.round(y); e.w = Math.round(w);
+      if (e.t !== 'text' && e.t !== 'bullets') e.h = Math.round(hh);
+    }
+    feDraw();
+  }
+  function onFeUp() {
+    if (!FE || !FE.drag) return;
+    var moved = FE.drag.moved; FE.drag = null;
+    if (moved) renderFeProps();
+  }
+  function onFeKey(ev) {
+    if (!FE || !$('feModal')) return;
+    var tag = (ev.target.tagName || '').toLowerCase(), typing = tag === 'input' || tag === 'textarea' || tag === 'select';
+    var mod = ev.ctrlKey || ev.metaKey;
+    if (mod && ev.key.toLowerCase() === 'z' && !typing) { ev.preventDefault(); feAct('undo'); return; }
+    if (typing) return;
+    var e = FE.els[FE.sel];
+    if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); if (FE.sel >= 0) { FE.sel = -1; renderFeProps(); feSelBox(); } return; }
+    if (!e || e.lock) return;
+    if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); feAct('del'); }
+    else if (mod && ev.key.toLowerCase() === 'd') { ev.preventDefault(); feAct('dup'); }
+    else if (/^Arrow/.test(ev.key)) {
+      ev.preventDefault();
+      if (!ev.repeat) feSnap();
+      var st = ev.shiftKey ? 10 : 1;
+      if (ev.key === 'ArrowLeft') e.x -= st; if (ev.key === 'ArrowRight') e.x += st;
+      if (ev.key === 'ArrowUp') e.y -= st; if (ev.key === 'ArrowDown') e.y += st;
+      feDraw(); feSyncPos();
+    }
+  }
+  function feSyncPos() {
+    var e = FE.els[FE.sel]; if (!e) return;
+    ['x', 'y', 'w', 'h', 'size'].forEach(function (k) { var inp = $('feProps').querySelector('[data-p="' + k + '"]'); if (inp && document.activeElement !== inp && e[k] != null) inp.value = Math.round(e[k] * 10) / 10; });
+  }
+  function feAdd(e) {
+    feSnap();
+    e = normEl(e);
+    FE.els.push(e); FE.sel = FE.els.length - 1;
+    feDraw(); renderFeProps();
+  }
+  function feAct(a) {
+    var T = theme(), W = FE.W, H = FE.H, e = FE.els[FE.sel], big = FE.info ? 1 : 0.9;
+    if (a === 'addText') feAdd({ t: 'text', text: 'ข้อความใหม่', x: W * 0.2, y: H * 0.42, w: W * 0.6, size: 40 * big, weight: 600, color: '#0f172a', align: 'center', lh: 1.35 });
+    else if (a === 'addBullets') feAdd({ t: 'bullets', items: ['ข้อที่ 1', 'ข้อที่ 2', 'ข้อที่ 3'], x: W * 0.2, y: H * 0.4, w: W * 0.6, size: 28 * big, weight: 400, color: '#334155', dot: T.a, lh: 1.45, gap: 0.3 });
+    else if (a === 'addIcon') feAdd({ t: 'text', text: '⭐', x: W / 2 - 60, y: H * 0.42, w: 120, size: 80, weight: 400, color: '#000000', align: 'center', lh: 1.25 });
+    else if (a === 'addBox') feAdd({ t: 'box', x: W * 0.2, y: H * 0.4, w: W * 0.6, h: H * 0.15, r: 26, fill: '#ffffff', shadow: true });
+    else if (a === 'addCircle') feAdd({ t: 'box', shape: 'ellipse', x: W / 2 - 90, y: H * 0.4, w: 180, h: 180, fill: hexA(T.a).hex, alpha: 0.18 });
+    else if (a === 'addLogo') {
+      if (!FE.img) { toast('warning', 'ยังไม่มีรูปตัวละคร/โลโก้ — ใส่รูปในกล่อง “รูปแบบชิ้นงาน” หรือใช้ปุ่มอัปโหลดรูป'); return; }
+      feAdd({ t: 'img', src: '', shape: 'circle', x: W / 2 - 110, y: H * 0.38, w: 220, h: 220, ring: 8 });
+    }
+    else if (a === 'addPic') { FE.picFor = -1; $('fePicFile').click(); }
+    else if (a === 'changePic') { FE.picFor = FE.sel; $('fePicFile').click(); }
+    else if (a === 'useLogo' && e) { if (!FE.img) { toast('warning', 'ยังไม่มีรูปตัวละคร/โลโก้'); return; } feSnap(); e.src = ''; feDraw(); renderFeProps(); }
+    else if (a === 'undo') { if (!FE.undo.length) { toast('info', 'ไม่มีอะไรให้ย้อนกลับแล้ว'); return; } FE.els = JSON.parse(FE.undo.pop()); FE.sel = -1; feDraw(); renderFeProps(); }
+    else if (a === 'del' && e && !e.lock) { feSnap(); FE.els.splice(FE.sel, 1); FE.sel = -1; feDraw(); renderFeProps(); }
+    else if (a === 'dup' && e && !e.lock) { feSnap(); var cp = JSON.parse(JSON.stringify(e)); cp.x += 24; cp.y += 24; FE.els.splice(FE.sel + 1, 0, cp); FE.sel++; feDraw(); renderFeProps(); }
+    else if ((a === 'front' || a === 'back' || a === 'fwd' || a === 'bwd') && e && !e.lock) {
+      feSnap();
+      var minI = 0; while (minI < FE.els.length && FE.els[minI].lock) minI++;
+      var to = a === 'front' ? FE.els.length - 1 : a === 'back' ? minI : a === 'fwd' ? Math.min(FE.els.length - 1, FE.sel + 1) : Math.max(minI, FE.sel - 1);
+      FE.els.splice(FE.sel, 1); FE.els.splice(to, 0, e); FE.sel = to; feDraw(); renderFeProps();
+    }
+    else if (a === 'zoomIn' || a === 'zoomOut') { FE.zoom = Math.max(0.15, Math.min(2, (FE.zoomV || 0.5) * (a === 'zoomIn' ? 1.2 : 1 / 1.2))); feFit(); }
+    else if (a === 'zoomFit') { FE.zoom = 0; feFit(); }
+    else if (a === 'center' && e) { feSnap(); e.x = Math.round(FE.W / 2 - e.w / 2); feDraw(); feSyncPos(); }
+    else if (a === 'done') {
+      if (FE.dirty || !FE.wasFree) {
+        FE.target.set({ els: FE.els.map(normEl).filter(Boolean) });
+        saveDocs();
+      }
+      closeFreeModal(); renderDocEditor(); renderDocPreview();
+      toast('success', 'บันทึกการจัดวางแล้ว');
+    }
+    else if (a === 'cancel') {
+      if (!FE.dirty || !FE.undo.length) { closeFreeModal(); return; }
+      Swal.fire({ icon: 'question', title: 'ปิดโดยไม่บันทึก?', text: 'สิ่งที่แก้ในหน้าต่างนี้จะหายไป', showCancelButton: true, confirmButtonText: 'ปิดเลย', cancelButtonText: 'กลับไปแก้ต่อ', confirmButtonColor: '#e11d48' })
+        .then(function (r) { if (r.isConfirmed) closeFreeModal(); });
+    }
+    else if (a === 'reset') {
+      Swal.fire({ icon: 'warning', title: 'กลับไปจัดวางอัตโนมัติ?', text: 'การจัดวางอิสระของ' + FE.target.label + 'จะถูกลบ และใช้ข้อความจากช่องแก้ไขเนื้อหาแทน', showCancelButton: true, confirmButtonText: 'ใช่ กลับเป็นอัตโนมัติ', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#e11d48' })
+        .then(function (r) { if (!r.isConfirmed) return; FE.target.set(null); saveDocs(); closeFreeModal(); renderDocEditor(); renderDocPreview(); });
+    }
+  }
+  function onFeClick(ev) {
+    var b = ev.target.closest('[data-fe]'); if (b) { feAct(b.getAttribute('data-fe')); return; }
+    var ic = ev.target.closest('[data-icon]');
+    if (ic && FE.els[FE.sel]) { feSnap(); FE.els[FE.sel].text = ic.getAttribute('data-icon'); feDraw(); renderFeProps(); return; }
+    var al = ev.target.closest('[data-align]');
+    if (al && FE.els[FE.sel]) { feSnap(); FE.els[FE.sel].align = al.getAttribute('data-align'); feDraw(); renderFeProps(); return; }
+    var st = ev.target.closest('[data-step]');
+    if (st && FE.els[FE.sel]) { feSnap(); var e = FE.els[FE.sel]; e.size = Math.max(6, Math.round(e.size * (st.getAttribute('data-step') === '+' ? 1.1 : 1 / 1.1))); feDraw(); feSyncPos(); }
+  }
+  function onFePic() {
+    var f = this.files && this.files[0]; this.value = '';
+    if (!f || !FE) return;
+    shrinkPic(f).then(function (p) {
+      return loadImg(p.src).then(function (im) {
+        elImgs[p.src] = im;
+        var e = FE.els[FE.picFor];
+        if (FE.picFor >= 0 && e && e.t === 'img') { feSnap(); e.src = p.src; feDraw(); renderFeProps(); return; }
+        var w = Math.min(FE.W * 0.5, p.w), h = w * p.h / p.w;
+        feAdd({ t: 'img', src: p.src, shape: 'rect', r: 16, x: FE.W / 2 - w / 2, y: FE.H * 0.35, w: w, h: h });
+      });
+    }).catch(function () { toast('error', 'เปิดไฟล์รูปนี้ไม่ได้'); });
+  }
+  function feSetProp(inp, full) {
+    var e = FE.els[FE.sel], k = inp.getAttribute('data-p'); if (!e) return;
+    var v = inp.type === 'checkbox' ? inp.checked : inp.value;
+    if (k === 'items') e.items = String(v).split('\n');
+    else if (k === 'text') e.text = v;
+    else if (k === 'grad') { e.fill2 = v ? (e.fill2 || (e.lock ? '#ffffff' : hexA(theme().b).hex)) : ''; if (v && e.lock) e.gdir = 'v'; full = true; }
+    else if (k === 'shadow') e.shadow = !!v;
+    else if (k === 'ringOn') { e.ring = v ? 8 : 0; full = true; }
+    else if (/^(fill|fill2|color|dot)$/.test(k)) e[k] = v;
+    else if (k === 'gdir' || k === 'shape') { e[k] = v; if (k === 'shape' && e.t === 'img' && v === 'circle') e.h = e.w; full = true; }
+    else if (k === 'alpha') e.alpha = Math.min(1, Math.max(0.05, Number(v) / 100));
+    else { var n = Number(v); if (!isFinite(n) || v === '') return; if (k === 'lh' || k === 'gap') e[k] = n; else e[k] = k === 'weight' ? n : Math.max(k === 'x' || k === 'y' ? -99999 : 1, n); if (k === 'w' && e.t === 'img' && e.shape === 'circle') e.h = e.w; }
+    feDraw();
+    if (full) renderFeProps(); else feSyncPos();
+  }
+  function fePropIn(k, v, type, extra) {
+    return '<input data-p="' + k + '" type="' + (type || 'number') + '" value="' + esc(String(v)) + '" ' + (extra || '') + ' class="w-full rounded-lg border border-slate-200 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200">';
+  }
+  function feColor(k, v, label) {
+    return '<label class="flex items-center gap-2"><input data-p="' + k + '" type="color" value="' + esc(v) + '" class="w-9 h-8 rounded-lg border border-slate-200 bg-white p-0.5 cursor-pointer">' + label + '</label>';
+  }
+  function feRow(label, html) { return '<div><div class="text-xs text-slate-500 mb-1">' + label + '</div>' + html + '</div>'; }
+  function renderFeProps() {
+    var pr = $('feProps'); if (!pr || !FE) return;
+    var e = FE.els[FE.sel], h = [];
+    if (!e) {
+      var bg = FE.els.filter(function (x) { return x.lock; })[0];
+      h.push('<div class="font-semibold text-slate-700">วิธีใช้</div><ul class="text-xs text-slate-600 space-y-1 list-disc pl-4">' +
+        '<li>คลิกชิ้นใดก็ได้ในภาพเพื่อเลือก แล้ว<b>ลากเพื่อย้าย</b></li><li>ลากจุดที่มุมเพื่อย่อ/ขยาย (มุมของข้อความ = ขยายตัวอักษร)</li>' +
+        '<li>ปุ่มด้านบนใช้เพิ่มข้อความ ไอคอน กล่อง รูป หรือโลโก้</li><li>คีย์ลัด: Delete ลบ · ลูกศรเลื่อนทีละนิด (Shift = 10) · Ctrl+D ทำซ้ำ · Ctrl+Z ย้อนกลับ</li></ul>');
+      if (bg) {
+        var bi = FE.els.indexOf(bg);
+        h.push('<div class="rounded-xl bg-slate-50 border border-slate-100 p-2 space-y-2"><div class="font-medium text-slate-700">🎨 สีพื้นหลังหน้านี้</div>' +
+          '<button type="button" data-selidx="' + bi + '" class="text-indigo-600 hover:underline text-xs">เลือกพื้นหลังเพื่อแก้สีด้านบน/ด้านล่าง</button></div>');
+      }
+      pr.innerHTML = h.join('');
+      var sb = pr.querySelector('[data-selidx]');
+      if (sb) sb.addEventListener('click', function () { FE.sel = Number(sb.getAttribute('data-selidx')); renderFeProps(); feSelBox(); });
+      return;
+    }
+    var names = { box: e.shape === 'ellipse' ? '◯ วงกลม' : (e.band ? '🎨 แถบหัวเรื่อง' : '▭ กล่อง'), text: e.text && e.text.length <= 4 ? '😀 ไอคอน/ข้อความสั้น' : '🔤 ข้อความ', bullets: '📋 รายการ', img: '🖼️ รูปภาพ' };
+    h.push('<div class="flex items-center justify-between"><span class="font-semibold text-slate-700">' + (e.lock ? '🎨 พื้นหลัง' : names[e.t]) + '</span>' +
+      (e.lock ? '' : '<span class="flex gap-1">' + feBtn('dup', '⧉', 'ทำซ้ำ (Ctrl+D)', '!px-2 !py-1') + feBtn('del', '🗑️', 'ลบ (Delete)', '!px-2 !py-1 text-rose-600') + '</span>') + '</div>');
+    if (e.t === 'text') {
+      h.push(feRow('ข้อความ (Enter = ขึ้นบรรทัดใหม่)', '<textarea data-p="text" rows="' + Math.min(6, Math.max(2, String(e.text).split('\n').length + 1)) + '" class="w-full rounded-lg border border-slate-200 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200">' + esc(e.text) + '</textarea>'));
+      if (String(e.text).length <= 4) h.push('<div class="flex flex-wrap gap-1">' + FE_ICONS.map(function (x) { return '<button type="button" data-icon="' + x + '" class="w-8 h-8 rounded-lg hover:bg-indigo-50 text-lg">' + x + '</button>'; }).join('') + '</div>');
+    }
+    if (e.t === 'bullets') h.push(feRow('รายการ (บรรทัดละ 1 ข้อ)', '<textarea data-p="items" rows="' + Math.min(8, Math.max(3, e.items.length + 1)) + '" class="w-full rounded-lg border border-slate-200 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200">' + esc(e.items.join('\n')) + '</textarea>'));
+    if (e.t === 'text' || e.t === 'bullets') {
+      h.push(feRow('ขนาดตัวอักษร', '<div class="flex gap-1 items-center"><button type="button" data-step="-" class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-50">A−</button>' + fePropIn('size', Math.round(e.size * 10) / 10, 'number', 'min="6" step="1"') + '<button type="button" data-step="+" class="px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-base">A+</button></div>'));
+      h.push('<div class="grid grid-cols-2 gap-2">' + feRow('ความหนา', '<select data-p="weight" class="w-full rounded-lg border border-slate-200 px-2 py-1 text-sm">' +
+        [[300, 'บาง'], [400, 'ปกติ'], [500, 'กลาง'], [600, 'หนา'], [700, 'หนามาก']].map(function (o) { return '<option value="' + o[0] + '"' + (e.weight === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>') +
+        feRow('ระยะบรรทัด', fePropIn('lh', Math.round(e.lh * 100) / 100, 'number', 'min="0.8" max="3" step="0.05"')) + '</div>');
+      h.push('<div class="flex flex-wrap gap-3">' + feColor('color', e.color, 'สีตัวอักษร') + (e.t === 'bullets' ? feColor('dot', e.dot, 'สีจุด') : '') + '</div>');
+      if (e.t === 'text') h.push('<div class="flex gap-1">' + [['left', '⬅ ชิดซ้าย'], ['center', '↔ กลาง'], ['right', 'ชิดขวา ➡']].map(function (o) {
+        return '<button type="button" data-align="' + o[0] + '" class="flex-1 px-1 py-1 rounded-lg border text-xs ' + (e.align === o[0] ? 'bg-indigo-500 text-white border-indigo-500' : 'border-slate-200 hover:bg-slate-50') + '">' + o[1] + '</button>';
+      }).join('') + '</div>');
+      if (e.t === 'bullets') h.push(feRow('ระยะห่างระหว่างข้อ', fePropIn('gap', Math.round(e.gap * 100) / 100, 'number', 'min="0" max="3" step="0.05"')));
+    }
+    if (e.t === 'box') {
+      h.push('<div class="space-y-2">' + feColor('fill', e.fill, e.lock ? 'สีด้านบน' : 'สีพื้น') +
+        '<label class="flex items-center gap-2 text-xs"><input type="checkbox" data-p="grad"' + (e.fill2 ? ' checked' : '') + ' class="accent-indigo-500"> ไล่สี 2 สี</label>' +
+        (e.fill2 ? feColor('fill2', e.fill2, e.lock ? 'สีด้านล่าง' : 'สีที่ 2') + feRow('ทิศทางไล่สี', '<select data-p="gdir" class="w-full rounded-lg border border-slate-200 px-2 py-1 text-sm"><option value="v"' + (e.gdir === 'v' ? ' selected' : '') + '>บน ➜ ล่าง</option><option value="d"' + (e.gdir === 'd' ? ' selected' : '') + '>เฉียง (ซ้ายบน ➜ ขวาล่าง)</option></select>') : '') + '</div>');
+      if (!e.lock && !e.band) {
+        h.push(feRow('รูปทรง', '<select data-p="shape" class="w-full rounded-lg border border-slate-200 px-2 py-1 text-sm"><option value="rect"' + (e.shape === 'rect' ? ' selected' : '') + '>สี่เหลี่ยม</option><option value="ellipse"' + (e.shape === 'ellipse' ? ' selected' : '') + '>วงกลม/วงรี</option></select>'));
+        if (e.shape === 'rect') h.push(feRow('ความโค้งมุม', fePropIn('r', Math.round(e.r), 'range', 'min="0" max="' + Math.round(Math.min(e.w, e.h) / 2) + '"')));
+        h.push('<label class="flex items-center gap-2 text-xs"><input type="checkbox" data-p="shadow"' + (e.shadow ? ' checked' : '') + ' class="accent-indigo-500"> เงา</label>');
+      }
+    }
+    if (e.t === 'img') {
+      h.push('<div class="flex flex-wrap gap-1">' + feBtn('changePic', '🔄 เปลี่ยนรูป', 'เลือกรูปใหม่จากเครื่อง', '!py-1 text-xs') + feBtn('useLogo', '🧑 ใช้รูปตัวละคร/โลโก้', '', '!py-1 text-xs') + '</div>');
+      h.push(feRow('รูปทรง', '<select data-p="shape" class="w-full rounded-lg border border-slate-200 px-2 py-1 text-sm"><option value="circle"' + (e.shape === 'circle' ? ' selected' : '') + '>วงกลม</option><option value="rect"' + (e.shape === 'rect' ? ' selected' : '') + '>สี่เหลี่ยม</option></select>'));
+      if (e.shape === 'rect') h.push(feRow('ความโค้งมุม', fePropIn('r', Math.round(e.r), 'range', 'min="0" max="' + Math.round(Math.min(e.w, e.h) / 2) + '"')));
+      h.push('<label class="flex items-center gap-2 text-xs"><input type="checkbox" data-p="ringOn"' + (e.ring ? ' checked' : '') + ' class="accent-indigo-500"> กรอบขาว</label>');
+    }
+    h.push(feRow('ความทึบ', fePropIn('alpha', Math.round((e.alpha == null ? 1 : e.alpha) * 100), 'range', 'min="5" max="100"')));
+    if (!e.lock) {
+      h.push('<div class="grid grid-cols-' + (e.t === 'text' || e.t === 'bullets' ? '3' : '4') + ' gap-1.5">' + feRow('X', fePropIn('x', Math.round(e.x))) + feRow('Y', fePropIn('y', Math.round(e.y))) + feRow('กว้าง', fePropIn('w', Math.round(e.w))) +
+        (e.t === 'text' || e.t === 'bullets' ? '' : feRow('สูง', fePropIn('h', Math.round(e.h)))) + '</div>');
+      h.push('<div class="flex flex-wrap gap-1">' + feBtn('center', '↔ จัดกึ่งกลางหน้า', '', '!py-1 text-xs') + '</div>');
+      h.push(feRow('ลำดับชั้น', '<div class="flex flex-wrap gap-1">' + feBtn('front', '⏫ หน้าสุด', '', '!py-1 text-xs') + feBtn('fwd', '🔼', 'ขึ้นมา 1 ชั้น', '!py-1 text-xs') + feBtn('bwd', '🔽', 'ลงไป 1 ชั้น', '!py-1 text-xs') + feBtn('back', '⏬ หลังสุด', '', '!py-1 text-xs') + '</div>'));
+    }
+    pr.innerHTML = h.join('');
+  }
+
   function renderDocCanvases(scale) {
     var C = curDoc().content;
-    return docFontsReady().then(function () { return loadImg(docImage()); }).then(function (img) {
+    return docFontsReady().then(function () { return preloadEls(C); }).then(function () { return loadImg(docImage()); }).then(function (img) {
       if (docKind === 'info') return C.pages.map(function (p, i) { return drawInfoPage(C, i, img, scale); });
       var list = slideList(C);
       return list.map(function (it, i) { return drawSlide(C, it, i, list.length, img, scale); });
@@ -4795,9 +5407,13 @@
         var fig = document.createElement('div');
         fig.className = 'space-y-1.5';
         fig.innerHTML = '<div class="flex items-center justify-between text-xs text-slate-500 px-1"><span>' + (info ? 'หน้า ' : 'สไลด์ ') + (i + 1) + '</span>' +
-          '<button type="button" data-dl="' + i + '" class="text-indigo-600 hover:underline">⬇️ PNG</button></div>' +
+          '<span class="flex items-center gap-2.5 whitespace-nowrap">' + (cv._free ? '<span class="px-1.5 rounded bg-amber-100 text-amber-700" title="หน้านี้จัดวางอิสระ">อิสระ</span><button type="button" data-unfree="' + i + '" class="text-slate-500 hover:underline" title="ทิ้งการจัดวางอิสระ แล้วจัดอัตโนมัติจากข้อความ">↺ อัตโนมัติ</button>' : '') +
+          '<button type="button" data-free="' + i + '" class="font-medium text-indigo-600 hover:underline" title="จัดวางอิสระ: ย้าย/ย่อขยาย/แก้สี/เพิ่มหรือลบ ทุกชิ้นในหน้านี้">✏️ จัดวาง</button>' +
+          '<button type="button" data-dl="' + i + '" class="text-indigo-600 hover:underline">⬇️ PNG</button></span></div>' +
           (cv._overflow ? '<div class="text-xs text-amber-600 px-1">⚠️ เนื้อหาหน้านี้แน่นเกินไป ลองลดข้อความหรือเพิ่มจำนวนหน้า</div>' : '');
         cv.className = 'doc-canvas';
+        cv.title = 'ดับเบิลคลิกเพื่อจัดวางอิสระ';
+        cv.addEventListener('dblclick', function () { openFree(i); });
         if (info && cv._hits && cv._hits.length > 1) {
           var holder = document.createElement('div');
           holder.className = 'relative select-none';
@@ -4947,7 +5563,7 @@
   function downloadInfoPptx() {
     var C = docs.info.content; if (!C) return;
     withBusy('กำลังสร้างไฟล์ PowerPoint (แก้ไขได้)...', function () {
-      return Promise.all([loadPptx(), docFontsReady().then(function () { return loadImg(docImage()); })]).then(function (r) {
+      return Promise.all([loadPptx(), docFontsReady().then(function () { return preloadEls(C); }).then(function () { return loadImg(docImage()); })]).then(function (r) {
         var Pptx = r[0], img = r[1], T = theme(), sz = INFO_SIZES[docs.info.size] || INFO_SIZES.a4;
         var inW = 8.27, k = inW / sz.w, PT = k * 72, FONT = 'Prompt';
         var pptx = new Pptx();
@@ -4960,9 +5576,41 @@
           var ops = [];
           REC = ops;
           try { drawInfoPage(C, pi, img, 0.2); } finally { REC = null; REC_PAUSE = false; }
-          var sl = pptx.addSlide();
-          ops.forEach(function (o) {
-            if (o.t === 'rect') {
+          addOpsToSlide(pptx, pptx.addSlide(), ops, k, PT, T);
+        });
+        return pptx.write({ outputType: 'blob' }).then(function (blob) {
+          downloadBlob(blob, docBaseName() + '_editable.pptx');
+          return 'ok';
+        });
+      });
+    }).then(function (res) {
+      if (res === 'ok') Swal.fire({
+            icon: 'success', title: 'ได้ไฟล์ที่แก้ไขต่อได้แล้ว',
+            html: 'เปิดด้วย <b>PowerPoint</b>, <b>Google Slides</b> หรือ <b>Canva</b> ได้เลย<br>ย้าย/ย่อ/ขยายกล่อง แก้ข้อความ เปลี่ยนสีหรือรูปได้ทุกชิ้น' +
+              '<br><span class="text-sm text-slate-500">ติดตั้งฟอนต์ Prompt (ฟรีจาก Google Fonts) เพื่อให้ตัวอักษรเหมือนตัวอย่าง</span>',
+            confirmButtonColor: '#6366f1'
+          });
+    });
+  }
+  // drawing ops -> PowerPoint shapes / text boxes / pictures (each one stays editable)
+  function addOpsToSlide(pptx, sl, ops, k, PT, T) {
+    var FONT = 'Prompt', imgData = docImage() ? docImage().replace(/^data:/, '') : null;
+    ops.forEach(function (o) {
+            if (o.t === 'elimg' || (o.t === 'rect' && o.fill2)) {
+              sl.addImage({ data: elImage(o.el || { t: 'box', x: o.x, y: o.y, w: o.w, h: o.h, r: o.r || 0, fill: hexA(o.fill).hex, fill2: hexA(o.fill2).hex, gdir: 'v' }), x: o.x * k, y: o.y * k, w: o.w * k, h: o.h * k });
+            } else if (o.t === 'ellipse') {
+              var ec = cssColor(o.fill);
+              sl.addShape(pptx.ShapeType.ellipse, { x: o.x * k, y: o.y * k, w: o.w * k, h: o.h * k, fill: { color: ec.color, transparency: ec.transparency }, line: { type: 'none' } });
+            } else if (o.t === 'img2') {
+              var d2 = o.src ? o.src.replace(/^data:/, '') : imgData, circ = o.shape === 'circle';
+              if (!d2) return;
+              if (o.ring) {
+                var rg = { x: (o.x - o.ring) * k, y: (o.y - o.ring) * k, w: (o.w + o.ring * 2) * k, h: (o.h + o.ring * 2) * k, fill: { color: 'FFFFFF' }, line: { type: 'none' } };
+                if (!circ && o.r) rg.rectRadius = (o.r + o.ring) * k;
+                sl.addShape(circ ? pptx.ShapeType.ellipse : (o.r ? pptx.ShapeType.roundRect : pptx.ShapeType.rect), rg);
+              }
+              sl.addImage({ data: d2, x: o.x * k, y: o.y * k, w: o.w * k, h: o.h * k, rounding: circ, sizing: { type: 'cover', w: o.w * k, h: o.h * k } });
+            } else if (o.t === 'rect') {
               var fc = cssColor(o.fill);
               var opt = { x: o.x * k, y: o.y * k, w: o.w * k, h: o.h * k, fill: { color: fc.color, transparency: fc.transparency }, line: { type: 'none' } };
               if (o.r) opt.rectRadius = Math.min(o.r, o.w / 2, o.h / 2) * k;
@@ -5003,20 +5651,6 @@
               });
             }
           });
-        });
-        return pptx.write({ outputType: 'blob' }).then(function (blob) {
-          downloadBlob(blob, docBaseName() + '_editable.pptx');
-          return 'ok';
-        });
-      });
-    }).then(function (res) {
-      if (res === 'ok') Swal.fire({
-            icon: 'success', title: 'ได้ไฟล์ที่แก้ไขต่อได้แล้ว',
-            html: 'เปิดด้วย <b>PowerPoint</b>, <b>Google Slides</b> หรือ <b>Canva</b> ได้เลย<br>ย้าย/ย่อ/ขยายกล่อง แก้ข้อความ เปลี่ยนสีหรือรูปได้ทุกชิ้น' +
-              '<br><span class="text-sm text-slate-500">ติดตั้งฟอนต์ Prompt (ฟรีจาก Google Fonts) เพื่อให้ตัวอักษรเหมือนตัวอย่าง</span>',
-            confirmButtonColor: '#6366f1'
-          });
-    });
   }
   function downloadPptx() { if (docKind === 'info') downloadInfoPptx(); else downloadSlidesPptx(); }
 
@@ -5041,7 +5675,7 @@
   function downloadSlidesPptx() {
     var C = docs.slides.content; if (!C) return;
     withBusy('กำลังสร้างไฟล์ PowerPoint...', function () {
-      return Promise.all([loadPptx(), loadImg(docImage())]).then(function (r) {
+      return Promise.all([loadPptx(), docFontsReady().then(function () { return preloadEls(C); }).then(function () { return loadImg(docImage()); })]).then(function (r) {
         var Pptx = r[0], img = r[1], T = theme(), aud = getAudience();
         var hex = function (h) { return h.replace('#', '').toUpperCase(); };
         var px = function (v) { return v / 96; };
@@ -5056,7 +5690,13 @@
 
         list.forEach(function (it, idx) {
           var sl = pptx.addSlide();
-          if (it.type === 'cover') {
+          if (slideFree(C, it)) {
+            var ops = [], kk = 13.333 / SW;
+            REC = ops;
+            try { drawSlide(C, it, idx, total, img, 0.2); } finally { REC = null; REC_PAUSE = false; }
+            addOpsToSlide(pptx, sl, ops, kk, kk * 72, T);
+            if (it.s && it.s.notes) sl.addNotes(it.s.notes);
+          } else if (it.type === 'cover') {
             sl.background = { data: cover.replace(/^data:/, '') };
             var tw = img ? 760 : 1120;
             sl.addText('💚 สำหรับ' + aud.th, { x: px(80), y: px(150), w: px(tw), h: px(40), fontFace: FONT, fontSize: 14, color: 'FFFFFF' });
