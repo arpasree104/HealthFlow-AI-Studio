@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Batman Studio v2 — วิดีโอ Infographic และไฟล์นำเสนอสื่อสุขภาพ</title>
+<title>Batman Studio v4 — วิดีโอ Infographic และไฟล์นำเสนอสื่อสุขภาพ</title>
 <meta name="description" content="แพลตฟอร์มฟรีสำหรับเจ้าหน้าที่สาธารณสุข สร้างสตอรี่บอร์ด คำสั่ง Google Flow บทพากย์ ซับไตเติล และรวมไฟล์วิดีโอในเว็บได้ทันที">
 <script>
   /* Temporary-link gate: ?pass=<token> made by link.html. Valid only between its start and end dates (Thai time). */
@@ -157,7 +157,7 @@
     <div class="flex items-center gap-3">
       <span class="p-[2px] rounded-full bg-gradient-to-br from-sky-400 via-indigo-500 to-emerald-400 shadow-md"><img src="logo.jpg" alt="Batman" class="block w-11 h-11 rounded-full object-cover bg-white ring-2 ring-white"></span>
       <div>
-        <div class="font-semibold text-lg leading-tight tracking-tight text-slate-800">Batman <span class="brand-text">Studio</span> <span class="align-middle text-[10px] font-semibold rounded-full bg-indigo-100 text-indigo-700 px-1.5 py-0.5">v2</span></div>
+        <div class="font-semibold text-lg leading-tight tracking-tight text-slate-800">Batman <span class="brand-text">Studio</span> <span class="align-middle text-[10px] font-semibold rounded-full bg-indigo-100 text-indigo-700 px-1.5 py-0.5">v4</span></div>
         <div class="text-xs text-slate-500">วิดีโอ · Infographic · ไฟล์นำเสนอ สื่อสาธารณสุข — ฟรี</div>
       </div>
     </div>
@@ -179,7 +179,7 @@
     <div class="relative z-10 flex flex-col md:flex-row md:items-center gap-5 md:gap-8">
       <img src="logo.jpg" alt="Batman" class="w-20 h-20 md:w-24 md:h-24 rounded-3xl object-cover bg-white ring-4 ring-white/40 shadow-xl">
       <div class="flex-1">
-        <div class="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-medium backdrop-blur">✨ เวอร์ชัน 2 · ใช้ฟรี · ทำงานในเบราว์เซอร์</div>
+        <div class="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-medium backdrop-blur">✨ เวอร์ชัน 4 · ใช้ฟรี · ทำงานในเบราว์เซอร์</div>
         <h1 class="mt-2 text-2xl md:text-3xl font-semibold tracking-tight">สร้างสื่อสุขภาพครบในที่เดียว — วิดีโอ · Infographic · ไฟล์นำเสนอ</h1>
         <p class="mt-1.5 text-white/85 text-sm md:text-base font-light">ให้ AI ช่วยเขียนเนื้อหาจากหัวข้อหรือเอกสารอ้างอิง แล้วตัดต่อวิดีโอพร้อมเสียงพากย์ หรือออกแบบ Infographic และสไลด์ PowerPoint ได้ทันที</p>
       </div>
@@ -3862,7 +3862,7 @@
   /* ---------- content shapes ---------- */
   function normSection(s) {
     s = s || {};
-    return { icon: str(s.icon) || '✅', title: str(s.title || s.heading), points: arr(s.points || s.bullets || s.items).map(str).slice(0, 8), wide: !!s.wide };
+    return { icon: str(s.icon) || '✅', title: str(s.title || s.heading), points: arr(s.points || s.bullets || s.items).map(str).slice(0, 8), wide: !!s.wide, fill: /^#[0-9a-f]{6}$/i.test(s.fill || '') ? s.fill : '' };
   }
   function clampScale(v) { v = Math.round(Number(v) || 0); return v ? Math.min(160, Math.max(50, v)) : 0; }
   function normInfo(o) {
@@ -3878,6 +3878,8 @@
         cols: [0, 1, 2, 3].indexOf(Number(p.cols)) >= 0 ? Number(p.cols) : 0,
         textScale: clampScale(p.textScale),
         free: normFree(p.free),
+        tpl: str(p.tpl).slice(0, 40), pic: /^data:image\//.test(p.pic || '') ? p.pic : '',
+        bg: /^#[0-9a-f]{6}$/i.test(p.bg || '') ? p.bg : '', bg2: /^#[0-9a-f]{6}$/i.test(p.bg2 || '') ? p.bg2 : '',
         rows: arr(p.rows).slice(0, 10).map(function (v) { return Math.min(4, Math.max(1, Math.round(Number(v) || 1))); }),
         sections: arr(p.sections).slice(0, 10).map(normSection)
       };
@@ -3893,10 +3895,11 @@
       subtitle: str(o.subtitle),
       slides: list.slice(0, 30).map(function (s) {
         var st = s.stat || {};
-        return { title: str(s.title), icon: str(s.icon) || '💡', bullets: arr(s.bullets || s.points).map(str).slice(0, 8), stat: { value: str(st.value), label: str(st.label) }, notes: str(s.notes), textScale: clampScale(s.textScale), noPanel: !!s.noPanel, free: normFree(s.free) };
+        return { title: str(s.title), icon: str(s.icon) || '💡', bullets: arr(s.bullets || s.points).map(str).slice(0, 8), stat: { value: str(st.value), label: str(st.label) }, notes: str(s.notes), textScale: clampScale(s.textScale), noPanel: !!s.noPanel, free: normFree(s.free), tpl: str(s.tpl).slice(0, 40), pic: /^data:image\//.test(s.pic || '') ? s.pic : '',
+          bg: /^#[0-9a-f]{6}$/i.test(s.bg || '') ? s.bg : '', bg2: /^#[0-9a-f]{6}$/i.test(s.bg2 || '') ? s.bg2 : '' };
       }),
       closing: str(o.closing),
-      coverFree: normFree(o.coverFree), endFree: normFree(o.endFree)
+      coverFree: normFree(o.coverFree), endFree: normFree(o.endFree), coverTpl: str(o.coverTpl).slice(0, 40), endTpl: str(o.endTpl).slice(0, 40)
     };
   }
 
@@ -4093,6 +4096,7 @@
   }
 
   function bindDocMode() {
+    loadTpls();
     refHome = document.createComment('refCard-home');
     $('refCard').parentNode.insertBefore(refHome, $('refCard'));
     $('docAudience').innerHTML = $('inAudience').innerHTML;
@@ -4159,9 +4163,22 @@
     $('docEditor').addEventListener('input', function (e) { if (e.target.type !== 'checkbox' && e.target.tagName !== 'SELECT') onDocEdit(e); });
     $('docEditor').addEventListener('change', function (e) { if (e.target.type === 'checkbox' || e.target.tagName === 'SELECT') onDocEdit(e); });
     $('docEditor').addEventListener('click', onDocEditorClick);
+    $('docEditor').addEventListener('change', function (e) {
+      var inp = e.target; if (!inp.matches('input[type=file][data-pic]')) return;
+      var f = inp.files && inp.files[0], key = inp.getAttribute('data-pic'); inp.value = '';
+      if (!f) return;
+      shrinkPic(f).then(function (pp) {
+        return loadImg(pp.src).then(function (im) {
+          elImgs[pp.src] = im;
+          setPath(curDoc().content, key + '.pic', pp.src);
+          saveDocs(); renderDocEditor(); renderDocPreview();
+        });
+      }).catch(function () { toast('error', 'เปิดไฟล์รูปนี้ไม่ได้'); });
+    });
     $('docPreview').addEventListener('click', function (e) {
       var b = e.target.closest('[data-dl]'); if (b) downloadOnePage(Number(b.getAttribute('data-dl')));
       var fb = e.target.closest('[data-free]'); if (fb) openFree(Number(fb.getAttribute('data-free')));
+      var tb = e.target.closest('[data-tpl]'); if (tb) openTplPicker(Number(tb.getAttribute('data-tpl')));
       var ub = e.target.closest('[data-unfree]');
       if (ub) {
         var C0 = curDoc().content, tg = freeTarget(C0, Number(ub.getAttribute('data-unfree')));
@@ -4328,6 +4345,21 @@
     return h;
   }
 
+  function colorIn(k, v, label) {
+    return '<label class="inline-flex items-center gap-1 cursor-pointer">' + label + '<input type="color" data-k="' + k + '" value="' + v + '" class="w-7 h-7 rounded-md border border-slate-200 bg-white p-0.5 cursor-pointer"></label>';
+  }
+  // per page / slide: own background colours, picture and template
+  function pageExtras(k, p, i) {
+    var T = theme(), t = p.tpl ? tplGet(p.tpl) : null, base = docKind === 'info' ? T.soft : '#ffffff';
+    return '<div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs rounded-xl bg-slate-50 border border-slate-100 p-2">' +
+      '<span class="font-medium text-slate-600">🎨 สีพื้นหน้านี้</span>' + colorIn(k + '.bg', p.bg || base, 'บน') + colorIn(k + '.bg2', p.bg2 || p.bg || base, 'ล่าง') +
+      (p.bg || p.bg2 ? edBtn('clrBg', 'data-k="' + k + '"', '↺ สีเดิม') : '') +
+      '<span class="w-px h-5 bg-slate-200"></span>' +
+      (p.pic ? '<img src="' + p.pic + '" class="h-8 max-w-[4rem] object-cover rounded border border-slate-200">' + edBtn('delPic', 'data-k="' + k + '"', '🗑️', 'text-rose-500') : '') +
+      '<label class="cursor-pointer text-indigo-600 hover:underline">🖼️ ' + (p.pic ? 'เปลี่ยนรูป' : 'ใส่รูปประกอบ') + '<input type="file" accept="image/*" data-pic="' + k + '" class="hidden"></label>' +
+      '<span class="w-px h-5 bg-slate-200"></span>' +
+      '<button type="button" data-act="tplPick" data-i="' + i + '" class="text-emerald-700 hover:underline">🧩 ' + (t ? 'แม่แบบ: ' + esc(t.name) : 'เลือกแม่แบบ') + '</button></div>';
+  }
   function renderDocEditor() {
     var c = curDoc().content, h = [];
     if (!c) { $('docEditor').innerHTML = ''; return; }
@@ -4337,6 +4369,7 @@
         h.push('<div class="ed-box space-y-2"><div class="flex items-center justify-between"><span class="font-semibold text-indigo-700">📄 หน้า ' + (pi + 1) + '</span>' +
           (c.pages.length > 1 ? edBtn('delPage', 'data-p="' + pi + '"', '🗑️ ลบหน้า', 'text-rose-500 hover:underline') : '') + '</div>');
         if (p.free) h.push(freeNote());
+        h.push(pageExtras('pages.' + pi, p, pi));
         if (pi > 0) h.push(edIn('pages.' + pi + '.heading', p.heading, 'หัวข้อของหน้านี้'));
         h.push(layoutBox(p, pi));
         h.push('<div class="grid grid-cols-3 gap-2">' + edIn('pages.' + pi + '.highlight.value', p.highlight.value, 'ตัวเลขเด่น เช่น 80%') +
@@ -4345,7 +4378,8 @@
           var k = 'pages.' + pi + '.sections.' + si;
           h.push('<div class="rounded-xl bg-white border border-slate-100 p-2 space-y-1.5"><div class="flex gap-2">' + edIn(k + '.icon', s.icon, '😀', '!w-14 text-center') + edIn(k + '.title', s.title, 'หัวข้อย่อย') + '</div>' +
             edTa(k + '.points', s.points, 'บรรทัดละ 1 ข้อ', Math.max(2, s.points.length), true) +
-            '<div class="flex gap-3 justify-end items-center">' + edCheck(k + '.wide', s.wide, 'กว้างเต็มแถว') + '<span class="flex-1"></span>' + edBtn('upSec', 'data-p="' + pi + '" data-s="' + si + '"', '↑ ขึ้น') + edBtn('downSec', 'data-p="' + pi + '" data-s="' + si + '"', '↓ ลง') +
+            '<div class="flex gap-3 justify-end items-center">' + edCheck(k + '.wide', s.wide, 'กว้างเต็มแถว') +
+            '<span class="inline-flex items-center gap-1 text-xs text-slate-600">' + colorIn(k + '.fill', s.fill || '#ffffff', 'สีกล่อง') + (s.fill ? edBtn('clrFill', 'data-k="' + k + '"', '↺') : '') + '</span>' + '<span class="flex-1"></span>' + edBtn('upSec', 'data-p="' + pi + '" data-s="' + si + '"', '↑ ขึ้น') + edBtn('downSec', 'data-p="' + pi + '" data-s="' + si + '"', '↓ ลง') +
             edBtn('delSec', 'data-p="' + pi + '" data-s="' + si + '"', '🗑️ ลบ', 'text-rose-500 hover:underline') + '</div></div>');
         });
         h.push(edBtn('addSec', 'data-p="' + pi + '"', '➕ เพิ่มหัวข้อย่อย', 'btn-mint !py-1 !px-3') + '</div>');
@@ -4354,12 +4388,13 @@
       h.push('<div class="ed-box">' + edLbl('📣 ข้อความเชิญชวน (หน้าสุดท้าย)') + edTa('cta', c.cta, 'เช่น ตรวจคัดกรองฟรีที่ รพ.สต. ใกล้บ้าน', 2) + edLbl('📚 แหล่งอ้างอิง') + edIn('source', c.source, 'เช่น กรมควบคุมโรค กระทรวงสาธารณสุข') + '</div>');
     } else {
       h.push('<div class="ed-box"><div class="font-semibold text-indigo-700">🏁 สไลด์ 1 · หน้าปก</div>' + edLbl('ชื่อเรื่อง') + edIn('title', c.title, 'ชื่อเรื่อง') + edLbl('คำอธิบาย') + edTa('subtitle', c.subtitle, 'คำอธิบายใต้ชื่อเรื่อง', 2) +
-        '<div class="text-xs text-slate-400 mt-1">ชื่อผู้นำเสนอ/หน่วยงาน แก้ได้ในกล่อง “รูปแบบชิ้นงาน”</div>' + (c.coverFree ? '<div class="mt-2">' + freeNote() + '</div>' : '') + '</div>');
+        '<div class="text-xs text-slate-400 mt-1">ชื่อผู้นำเสนอ/หน่วยงาน แก้ได้ในกล่อง “รูปแบบชิ้นงาน”</div>' +
+        '<button type="button" data-act="tplPick" data-i="0" class="mt-1 text-xs text-emerald-700 hover:underline">🧩 ' + (c.coverTpl && tplGet(c.coverTpl) ? 'แม่แบบ: ' + esc(tplGet(c.coverTpl).name) : 'เลือกแม่แบบหน้าปก') + '</button>' + (c.coverFree ? '<div class="mt-2">' + freeNote() + '</div>' : '') + '</div>');
       c.slides.forEach(function (s, i) {
         var k = 'slides.' + i;
         h.push('<div class="ed-box space-y-1.5"><div class="flex items-center justify-between"><span class="font-semibold text-indigo-700">สไลด์ ' + (i + 2) + '</span><span class="flex gap-3">' +
           edBtn('upSlide', 'data-i="' + i + '"', '↑') + edBtn('downSlide', 'data-i="' + i + '"', '↓') + edBtn('dupSlide', 'data-i="' + i + '"', '⧉ ทำซ้ำ') +
-          (c.slides.length > 1 ? edBtn('delSlide', 'data-i="' + i + '"', '🗑️ ลบ', 'text-rose-500 hover:underline') : '') + '</span></div>' + (s.free ? freeNote() : '') +
+          (c.slides.length > 1 ? edBtn('delSlide', 'data-i="' + i + '"', '🗑️ ลบ', 'text-rose-500 hover:underline') : '') + '</span></div>' + (s.free ? freeNote() : '') + pageExtras('slides.' + i, s, i + 1) +
           '<div class="flex gap-2">' + edIn(k + '.icon', s.icon, '😀', '!w-14 text-center') + edIn(k + '.title', s.title, 'หัวข้อสไลด์') + '</div>' +
           edTa(k + '.bullets', s.bullets, 'บรรทัดละ 1 ข้อ', Math.max(3, s.bullets.length), true) +
           '<div class="grid grid-cols-3 gap-2">' + edIn(k + '.stat.value', s.stat.value, 'ตัวเลขเด่น') + '<div class="col-span-2">' + edIn(k + '.stat.label', s.stat.label, 'คำอธิบายตัวเลข (ไม่บังคับ)') + '</div></div>' +
@@ -4368,7 +4403,8 @@
           edTa(k + '.notes', s.notes, '🎤 โน้ตผู้บรรยาย (อยู่ในไฟล์ PowerPoint)', 2) + '</div>');
       });
       if (c.slides.length < 30) h.push(edBtn('addSlide', '', '➕ เพิ่มสไลด์', 'btn-soft !py-1.5 w-full'));
-      h.push('<div class="ed-box"><div class="font-semibold text-indigo-700">🙏 สไลด์สุดท้าย · ขอบคุณ</div>' + edLbl('ข้อความสรุป') + edTa('closing', c.closing, 'ข้อความที่อยากให้ผู้ฟังจำ', 2) + (c.endFree ? '<div class="mt-2">' + freeNote() + '</div>' : '') + '</div>');
+      h.push('<div class="ed-box"><div class="font-semibold text-indigo-700">🙏 สไลด์สุดท้าย · ขอบคุณ</div>' + edLbl('ข้อความสรุป') + edTa('closing', c.closing, 'ข้อความที่อยากให้ผู้ฟังจำ', 2) +
+        '<button type="button" data-act="tplPick" data-i="' + (c.slides.length + 1) + '" class="mt-1 text-xs text-emerald-700 hover:underline">🧩 ' + (c.endTpl && tplGet(c.endTpl) ? 'แม่แบบ: ' + esc(tplGet(c.endTpl).name) : 'เลือกแม่แบบสไลด์สุดท้าย') + '</button>' + (c.endFree ? '<div class="mt-2">' + freeNote() + '</div>' : '') + '</div>');
     }
     $('docEditor').innerHTML = h.join('');
     Array.prototype.forEach.call($('docEditor').querySelectorAll('textarea'), autoSize);
@@ -4392,9 +4428,13 @@
   function onDocEditorClick(e) {
     var b = e.target.closest('[data-act]'); if (!b) return;
     var c = curDoc().content; if (!c) return;
-    var act = b.getAttribute('data-act');
+    var act = b.getAttribute('data-act'), dk = b.getAttribute('data-k');
     var p = Number(b.getAttribute('data-p')), s = Number(b.getAttribute('data-s')), i = Number(b.getAttribute('data-i'));
-    if (act === 'addSec') c.pages[p].sections.push(normSection({ icon: '✅', title: 'หัวข้อใหม่', points: ['รายละเอียด'] }));
+    if (act === 'tplPick') { openTplPicker(i); return; }
+    if (act === 'clrBg') { setPath(c, dk + '.bg', ''); setPath(c, dk + '.bg2', ''); }
+    else if (act === 'delPic') setPath(c, dk + '.pic', '');
+    else if (act === 'clrFill') setPath(c, dk + '.fill', '');
+    else if (act === 'addSec') c.pages[p].sections.push(normSection({ icon: '✅', title: 'หัวข้อใหม่', points: ['รายละเอียด'] }));
     else if (act === 'delSec') c.pages[p].sections.splice(s, 1);
     else if (act === 'upSec') swap(c.pages[p].sections, s, s - 1);
     else if (act === 'downSec') swap(c.pages[p].sections, s, s + 1);
@@ -4438,7 +4478,10 @@
   // draws (or only measures when draw=false) wrapped text, returns its height
   // When REC is an array, drawing calls also record editable elements (used for the PowerPoint export)
   var REC = null, REC_PAUSE = false;
-  function rec(op) { if (REC && !REC_PAUSE) REC.push(op); }
+  // REC_ROLE tags recorded elements with the content they show (used as template placeholders)
+  var REC_ROLE = null;
+  function RO(r) { REC_ROLE = r || null; }
+  function rec(op) { if (REC && !REC_PAUSE) { if (REC_ROLE && !op.role) op.role = REC_ROLE; REC.push(op); } }
   function fontPx(font) { return parseFloat(/(\d+(?:\.\d+)?)px/.exec(font)[1]); }
   function fontWeight(font) { return parseInt(font, 10) || 400; }
 
@@ -4504,8 +4547,9 @@
   function layoutInfo(c, C, pi, img, W, H, f, draw) {
     var T = theme(), page = C.pages[pi], n = C.pages.length, last = pi === n - 1, pad = 56, footH = 64;
     if (draw) {
-      fillBg(c, 0, 0, W, H, T.soft, T.soft2);
-      rec({ t: 'rect', x: 0, y: 0, w: W, h: H, fill: T.soft, fill2: T.soft2 || '', bg: true });
+      var bgA = page.bg || T.soft, bgB = page.bg2 || (page.bg ? '' : T.soft2 || '');
+      fillBg(c, 0, 0, W, H, bgA, bgB);
+      RO('bg'); rec({ t: 'rect', x: 0, y: 0, w: W, h: H, fill: bgA, fill2: bgB, bg: true }); RO();
       bubbleList(W, H).forEach(function (b) { circleFill(c, b[0], b[1], b[2], rgba(T.a, 0.06)); });
     }
     var y, bandH, aud = getAudience();
@@ -4517,18 +4561,18 @@
       bandH = Math.max(th, hasImg ? imgR * 2 + 20 : 0) + 104;
       if (draw) {
         drawBand(c, 0, 0, W, bandH, 56, T, 1);
-        rec({ t: 'band', x: 0, y: 0, w: W, h: bandH, r: 56, deco: 1 });
+        RO('band'); rec({ t: 'band', x: 0, y: 0, w: W, h: bandH, r: 56, deco: 1 }); RO('pill:box');
         var ty = (bandH - th) / 2;
         c.font = F(500, 21);
         var pill = '💚 สำหรับ' + aud.th, pw = c.measureText(pill).width + 32;
         roundRectPath(c, pad, ty, pw, 34, 17); c.fillStyle = 'rgba(255,255,255,.2)'; c.fill();
-        rec({ t: 'rect', x: pad, y: ty, w: pw, h: 34, r: 17, fill: 'rgba(255,255,255,.2)' });
+        rec({ t: 'rect', x: pad, y: ty, w: pw, h: 34, r: 17, fill: 'rgba(255,255,255,.2)' }); RO('pill');
         c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillText(pill, pad + 16, ty + 18);
         rec({ t: 'text', text: pill, x: pad + 16, y: ty, w: pw - 20, h: 34, size: 21, weight: 500, color: '#ffffff', align: 'left', lh: 34, valign: 'middle' });
         ty += 44;
-        ty += textBlock(c, C.title, pad, ty, tw, F(700, 64 * f), 78 * f, '#fff', true);
+        RO('title'); ty += textBlock(c, C.title, pad, ty, tw, F(700, 64 * f), 78 * f, '#fff', true); RO('subtitle');
         if (C.subtitle) textBlock(c, C.subtitle, pad, ty + 14, tw, F(400, 29 * f), 42 * f, 'rgba(255,255,255,.92)', true);
-        if (hasImg) drawCircleImage(c, img, W - pad - imgR, bandH / 2, imgR, 8);
+        RO('logo'); if (hasImg) drawCircleImage(c, img, W - pad - imgR, bandH / 2, imgR, 8); RO();
       }
     } else {
       var hw = W - pad * 2;
@@ -4536,14 +4580,14 @@
       bandH = hh + 80;
       if (draw) {
         drawBand(c, 0, 0, W, bandH, 48, T, 2);
-        rec({ t: 'band', x: 0, y: 0, w: W, h: bandH, r: 48, deco: 2 });
+        RO('band'); rec({ t: 'band', x: 0, y: 0, w: W, h: bandH, r: 48, deco: 2 }); RO('docTitle');
         var hy = (bandH - hh) / 2;
         textBlock(c, C.title, pad, hy, hw, F(500, 22), 30, 'rgba(255,255,255,.85)', true);
-        textBlock(c, page.heading || C.title, pad, hy + 34, hw, F(700, 46 * f), 58 * f, '#fff', true);
+        RO('title'); textBlock(c, page.heading || C.title, pad, hy + 34, hw, F(700, 46 * f), 58 * f, '#fff', true); RO();
       }
     }
     y = bandH + 34 * f;
-    if (pi === 0 && page.heading) y += textBlock(c, page.heading, pad, y, W - pad * 2, F(600, 36 * f), 46 * f, T.accent, draw) + 20 * f;
+    RO('heading'); if (pi === 0 && page.heading) y += textBlock(c, page.heading, pad, y, W - pad * 2, F(600, 36 * f), 46 * f, T.accent, draw) + 20 * f; RO();
 
     // highlight number
     var hl = page.highlight || {};
@@ -4554,19 +4598,27 @@
       var lh = str(hl.label) ? textBlock(c, hl.label, 0, 0, lw, F(500, 28 * f), 40 * f, '#334155', false) : 0;
       var ch = Math.max(92 * f, lh) + 44 * f;
       if (draw) {
-        shadowCard(c, pad, y, W - pad * 2, ch, 28);
+        RO('stat:box'); shadowCard(c, pad, y, W - pad * 2, ch, 28); RO('stat:bar');
         gradBox(c, pad, y, 12, ch, 6, T);
         rec({ t: 'grad', x: pad, y: y, w: 12, h: ch, r: 6 });
         c.font = F(700, 76 * f); c.fillStyle = T.accent; c.textBaseline = 'middle'; c.textAlign = 'left';
         c.fillText(str(hl.value), pad + 40, y + ch / 2, W * 0.42);
-        rec({ t: 'text', text: str(hl.value), x: pad + 40, y: y, w: vw + 8, h: ch, size: 76 * f, weight: 700, color: T.accent, align: 'left', lh: 90 * f, valign: 'middle' });
-        textBlock(c, hl.label, pad + 40 + vw + 28, y + (ch - lh) / 2, lw, F(500, 28 * f), 40 * f, '#334155', true);
+        RO('stat:value'); rec({ t: 'text', text: str(hl.value), x: pad + 40, y: y, w: vw + 8, h: ch, size: 76 * f, weight: 700, color: T.accent, align: 'left', lh: 90 * f, valign: 'middle' });
+        RO('stat:label'); textBlock(c, hl.label, pad + 40 + vw + 28, y + (ch - lh) / 2, lw, F(500, 28 * f), 40 * f, '#334155', true); RO();
       }
       y += ch + 26 * f;
     }
 
+    // picture for this page (optional)
+    var ppic = page.pic && elImgs[page.pic];
+    if (ppic) {
+      var picW = W - pad * 2, picH = Math.min(picW * ppic.naturalHeight / ppic.naturalWidth, 380 * f);
+      if (draw) drawEl(c, normEl({ t: 'img', src: page.pic, shape: 'rect', r: 24, x: pad, y: y, w: picW, h: picH, role: 'pic' }), null);
+      y += picH + 26 * f;
+    }
+
     // section cards: rows of boxes; page.rows = [cols of row 1, cols of row 2, ...], the rest use page.cols
-    var groups = infoRows(page), gap = 22;
+    var groups = infoRows(page), gap = 22, secNo = 0;
     var cp = 26 * Math.max(0.8, f), ic = 62 * Math.max(0.8, f);
     groups.forEach(function (g) {
       var colW = (W - pad * 2 - gap * (g.n - 1)) / g.n;
@@ -4583,21 +4635,23 @@
       if (draw) ms.forEach(function (m, ci) {
         var s = m.it.s, x = pad + ci * (colW + gap), cy = y, cw = colW, cardH = rowH;
         if (HITS) HITS.push({ si: m.it.i, x: x, y: cy, w: cw, h: cardH });
-        shadowCard(c, x, cy, cw, cardH, 26);
-        circleFill(c, x + cp + ic / 2, cy + cp + ic / 2, ic / 2, rgba(T.a, 0.13));
+        var sk = 'sec:' + (++secNo) + ':', dk = !!(s.fill && isDarkHex(s.fill));
+        RO(sk + 'box'); shadowCard(c, x, cy, cw, cardH, 26, s.fill || '#ffffff');
+        RO(sk + 'iconBg'); circleFill(c, x + cp + ic / 2, cy + cp + ic / 2, ic / 2, dk ? 'rgba(255,255,255,.22)' : rgba(T.a, 0.13)); RO(sk + 'icon');
         c.font = F(400, ic * 0.52); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000';
         c.fillText(s.icon || '✅', x + cp + ic / 2, cy + cp + ic / 2 + 2);
         rec({ t: 'text', text: s.icon || '✅', x: x + cp, y: cy + cp, w: ic, h: ic, size: ic * 0.52, weight: 400, color: '#000000', align: 'center', lh: ic, valign: 'middle' });
-        textBlock(c, s.title, x + cp + ic + 18, cy + cp + Math.max(0, (ic - m.tH) / 2), m.titleW, F(600, 31 * f), 41 * f, '#0f172a', true);
+        RO(sk + 'title'); textBlock(c, s.title, x + cp + ic + 18, cy + cp + Math.max(0, (ic - m.tH) / 2), m.titleW, F(600, 31 * f), 41 * f, dk ? '#ffffff' : '#0f172a', true); RO(sk + 'points');
         var py = cy + cp + m.topH + 14 * f, py0 = py;
         REC_PAUSE = true;
         m.pts.forEach(function (p) {
-          c.beginPath(); c.arc(x + cp + 7, py + 37 * f / 2, 5.5, 0, Math.PI * 2); c.fillStyle = T.a; c.fill();
-          py += textBlock(c, p, x + cp + 26, py, m.pw, F(400, 25 * f), 37 * f, '#334155', true) + 8 * f;
+          c.beginPath(); c.arc(x + cp + 7, py + 37 * f / 2, 5.5, 0, Math.PI * 2); c.fillStyle = dk ? '#ffffff' : T.a; c.fill();
+          py += textBlock(c, p, x + cp + 26, py, m.pw, F(400, 25 * f), 37 * f, dk ? '#f1f5f9' : '#334155', true) + 8 * f;
         });
         REC_PAUSE = false;
         c.font = F(400, 25 * f);
-        if (m.pts.length) rec({ t: 'bullets', items: m.pts.map(function (p) { return wrapText(c, p, m.pw); }), texts: m.pts, dot: T.a, x: x + cp, y: py0, w: cw - cp * 2, h: m.ph, size: 25 * f, lh: 37 * f, gap: 8 * f, indent: 26, color: '#334155' });
+        if (m.pts.length) rec({ t: 'bullets', items: m.pts.map(function (p) { return wrapText(c, p, m.pw); }), texts: m.pts, dot: dk ? '#ffffff' : T.a, x: x + cp, y: py0, w: cw - cp * 2, h: m.ph, size: 25 * f, lh: 37 * f, gap: 8 * f, indent: 26, color: dk ? '#f1f5f9' : '#334155' });
+        RO();
       });
       y += rowH + gap;
     });
@@ -4607,28 +4661,28 @@
       var ctaW = W - pad * 2 - 64;
       var ctaH = textBlock(c, '📣 ' + C.cta, 0, 0, ctaW, F(600, 31 * f), 43 * f, '#fff', false) + 44 * f;
       if (draw) {
-        gradBox(c, pad, y, W - pad * 2, ctaH, 28, T);
+        RO('cta:box'); gradBox(c, pad, y, W - pad * 2, ctaH, 28, T);
         rec({ t: 'grad', x: pad, y: y, w: W - pad * 2, h: ctaH, r: 28 });
-        textBlock(c, '📣 ' + C.cta, pad + 32, y + 22 * f, ctaW, F(600, 31 * f), 43 * f, '#fff', true, 'center');
+        RO('cta'); textBlock(c, '📣 ' + C.cta, pad + 32, y + 22 * f, ctaW, F(600, 31 * f), 43 * f, '#fff', true, 'center');
       }
       y += ctaH + 18 * f;
     }
-    if (last && C.source) y += textBlock(c, 'อ้างอิง: ' + C.source, pad, y, W - pad * 2, F(400, 19), 28, '#64748b', draw) + 10;
+    RO('source'); if (last && C.source) y += textBlock(c, 'อ้างอิง: ' + C.source, pad, y, W - pad * 2, F(400, 19), 28, '#64748b', draw) + 10;
 
     if (draw) {
-      c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(0, H - footH, W, footH);
+      RO('foot'); c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(0, H - footH, W, footH);
       rec({ t: 'rect', x: 0, y: H - footH, w: W, h: footH, fill: 'rgba(255,255,255,.85)' });
       c.fillStyle = gradFill(c, 0, H - footH, W, 4, T); c.fillRect(0, H - footH, W, 4);
       rec({ t: 'grad', x: 0, y: H - footH, w: W, h: 4, r: 0 });
       c.font = F(500, 21); c.textBaseline = 'middle'; c.fillStyle = '#475569';
       c.textAlign = 'left'; c.fillText(str(docs.org), pad, H - footH / 2 + 2, W * 0.7);
-      if (str(docs.org)) rec({ t: 'text', text: str(docs.org), x: pad, y: H - footH + 4, w: W * 0.7, h: footH - 4, size: 21, weight: 500, color: '#475569', align: 'left', lh: 30, valign: 'middle' });
+      RO('org'); if (str(docs.org)) rec({ t: 'text', text: str(docs.org), x: pad, y: H - footH + 4, w: W * 0.7, h: footH - 4, size: 21, weight: 500, color: '#475569', align: 'left', lh: 30, valign: 'middle' });
       if (n > 1) {
         c.textAlign = 'right'; c.fillText('หน้า ' + (pi + 1) + '/' + n, W - pad, H - footH / 2 + 2);
-        rec({ t: 'text', text: 'หน้า ' + (pi + 1) + '/' + n, x: W - pad - 200, y: H - footH + 4, w: 200, h: footH - 4, size: 21, weight: 500, color: '#475569', align: 'right', lh: 30, valign: 'middle' });
+        RO('pageNum'); rec({ t: 'text', text: 'หน้า ' + (pi + 1) + '/' + n, x: W - pad - 200, y: H - footH + 4, w: 200, h: footH - 4, size: 21, weight: 500, color: '#475569', align: 'right', lh: 30, valign: 'middle' });
       }
     }
-    return y + footH + 10;
+    RO(); return y + footH + 10;
   }
   // groups a page's boxes into rows: [{n: columns, items: [{s: section, i: index}]}]
   function infoRows(page) {
@@ -4653,6 +4707,13 @@
       fo.cv._page = pi; fo.cv._free = true;
       return fo.cv;
     }
+    var tp = !auto && page.tpl ? tplGet(page.tpl) : null;
+    if (tp && tp.kind === 'info') {
+      var to = newCanvas(sz.w, sz.h, scale), tels = instantiate(tp, { kind: 'info', C: C, pi: pi, page: page, secs: page.sections.filter(function (s) { return str(s.title) || lines(s.points).length; }), W: sz.w, H: sz.h, img: img });
+      drawEls(to.c, tels, img);
+      to.cv._page = pi; to.cv._tpl = tp.name; to.cv._missing = tels._missing || 0;
+      return to.cv;
+    }
     var o = newCanvas(sz.w, sz.h, scale);
     var need = function (k) { return layoutInfo(o.c, C, pi, img, sz.w, sz.h, k, false); };
     var f = 1, manual = Number(page.textScale) || 0;
@@ -4674,10 +4735,11 @@
   function slideList(C) {
     return [{ type: 'cover' }].concat(C.slides.map(function (s) { return { type: 'content', s: s }; }), [{ type: 'end' }]);
   }
-  function drawSlideBg(c, kind, T) {
+  function drawSlideBg(c, kind, T, ov) {
     if (kind === 'content') {
-      if (T.custom) fillBg(c, 0, 0, SW, SH, T.soft, T.soft2); else { c.fillStyle = '#ffffff'; c.fillRect(0, 0, SW, SH); }
-      rec({ t: 'rect', x: 0, y: 0, w: SW, h: SH, fill: T.custom ? T.soft : '#ffffff', fill2: T.custom ? (T.soft2 || '') : '', bg: true });
+      var own = ov && (ov.bg || ov.bg2), f1 = own ? (ov.bg || '#ffffff') : T.custom ? T.soft : '#ffffff', f2 = own ? (ov.bg2 || '') : T.custom ? (T.soft2 || '') : '';
+      fillBg(c, 0, 0, SW, SH, f1, f2);
+      rec({ t: 'rect', x: 0, y: 0, w: SW, h: SH, fill: f1, fill2: f2, bg: true, role: 'bg' });
       circleFill(c, SW - 40, 30, 170, rgba(T.a, 0.07));
       circleFill(c, SW - 150, SH + 40, 120, rgba(T.b, 0.07));
       c.fillStyle = gradFill(c, 0, 0, 14, SH, T); c.fillRect(0, 0, 14, SH);
@@ -4685,7 +4747,7 @@
       return;
     }
     c.fillStyle = gradFill(c, 0, 0, SW, SH, T); c.fillRect(0, 0, SW, SH);
-    rec({ t: 'grad', x: 0, y: 0, w: SW, h: SH, r: 0, bg: true });
+    rec({ t: 'grad', x: 0, y: 0, w: SW, h: SH, r: 0, bg: true, role: 'bg' });
     circleFill(c, SW - 120, 60, 260, 'rgba(255,255,255,.09)');
     circleFill(c, 90, SH - 20, 170, 'rgba(255,255,255,.09)');
     circleFill(c, SW * 0.55, SH + 80, 200, 'rgba(255,255,255,.06)');
@@ -4693,7 +4755,12 @@
   function drawSlide(C, item, idx, total, img, scale, auto) {
     var T = theme(), o = newCanvas(SW, SH, scale), c = o.c, aud = getAudience(), fr = auto ? null : slideFree(C, item);
     if (fr) { drawEls(c, fr.els, img); o.cv._free = true; return o.cv; }
-    drawSlideBg(c, item.type, T);
+    var stid = auto ? '' : item.type === 'cover' ? C.coverTpl : item.type === 'end' ? C.endTpl : item.s.tpl, stp = stid ? tplGet(stid) : null;
+    if (stp && stp.kind === 'slides') {
+      drawEls(c, instantiate(stp, { kind: 'slides', C: C, item: item, idx: idx, total: total, W: SW, H: SH, img: img }), img);
+      o.cv._tpl = stp.name; return o.cv;
+    }
+    drawSlideBg(c, item.type, T, item.s);
     if (item.type === 'cover') {
       var hasImg = !!img, R = 150;
       var tw = SW - 160 - (hasImg ? R * 2 + 70 : 0), f = 1, th;
@@ -4706,29 +4773,29 @@
       var y = (SH - th) / 2;
       c.font = F(500, 19); var pill = '💚 สำหรับ' + aud.th, pw = c.measureText(pill).width + 30;
       roundRectPath(c, 80, y, pw, 34, 17); c.fillStyle = 'rgba(255,255,255,.2)'; c.fill();
-      rec({ t: 'rect', x: 80, y: y, w: pw, h: 34, r: 17, fill: 'rgba(255,255,255,.2)' });
+      rec({ t: 'rect', x: 80, y: y, w: pw, h: 34, r: 17, fill: 'rgba(255,255,255,.2)', role: 'pill:box' });
       c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillText(pill, 95, y + 18);
-      rec({ t: 'text', text: pill, x: 95, y: y, w: pw - 20, h: 34, size: 19, weight: 500, color: '#ffffff', align: 'left', lh: 34, valign: 'middle' });
+      rec({ role: 'pill', t: 'text', text: pill, x: 95, y: y, w: pw - 20, h: 34, size: 19, weight: 500, color: '#ffffff', align: 'left', lh: 34, valign: 'middle' });
       y += 52;
-      y += textBlock(c, C.title, 80, y, tw, F(700, 60 * f), 74 * f, '#fff', true);
+      RO('title'); y += textBlock(c, C.title, 80, y, tw, F(700, 60 * f), 74 * f, '#fff', true); RO('subtitle');
       if (C.subtitle) y += 18 + textBlock(c, C.subtitle, 80, y + 18, tw, F(400, 27 * f), 40 * f, 'rgba(255,255,255,.92)', true);
       if (docs.presenter || docs.org) {
         y += 30; c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(80, y, 90, 4);
-        rec({ t: 'rect', x: 80, y: y, w: 90, h: 4, fill: 'rgba(255,255,255,.6)' }); y += 22;
-        if (docs.presenter) textBlock(c, docs.presenter, 80, y, tw, F(500, 23), 32, '#fff', true);
-        if (docs.org) textBlock(c, docs.org, 80, y + (docs.presenter ? 32 : 0), tw, F(400, 20), 30, 'rgba(255,255,255,.85)', true);
+        rec({ t: 'rect', x: 80, y: y, w: 90, h: 4, fill: 'rgba(255,255,255,.6)', role: 'line' }); y += 22;
+        RO('presenter'); if (docs.presenter) textBlock(c, docs.presenter, 80, y, tw, F(500, 23), 32, '#fff', true);
+        RO('org'); if (docs.org) textBlock(c, docs.org, 80, y + (docs.presenter ? 32 : 0), tw, F(400, 20), 30, 'rgba(255,255,255,.85)', true);
       }
-      if (hasImg) drawCircleImage(c, img, SW - 80 - R, SH / 2, R, 10);
+      RO('logo'); if (hasImg) drawCircleImage(c, img, SW - 80 - R, SH / 2, R, 10); RO();
     } else if (item.type === 'end') {
       var ew = SW - 240, ey;
       var eh = 100 + (C.closing ? 30 + textBlock(c, C.closing, 0, 0, ew, F(400, 30), 46, '#fff', false) : 0) + ((docs.presenter || docs.org) ? 80 : 0);
       ey = (SH - eh) / 2;
-      textBlock(c, 'ขอบคุณ 🙏', 120, ey, ew, F(700, 80), 100, '#fff', true, 'center');
+      RO('title'); textBlock(c, 'ขอบคุณ 🙏', 120, ey, ew, F(700, 80), 100, '#fff', true, 'center'); RO('closing');
       ey += 100;
       if (C.closing) ey += 30 + textBlock(c, C.closing, 120, ey + 30, ew, F(400, 30), 46, 'rgba(255,255,255,.95)', true, 'center');
       if (docs.presenter || docs.org) {
         ey += 36;
-        textBlock(c, [docs.presenter, docs.org].map(str).filter(Boolean).join(' · '), 120, ey, ew, F(500, 22), 32, 'rgba(255,255,255,.9)', true, 'center');
+        RO('presenterOrg'); textBlock(c, [docs.presenter, docs.org].map(str).filter(Boolean).join(' · '), 120, ey, ew, F(500, 22), 32, 'rgba(255,255,255,.9)', true, 'center');
       }
     } else {
       var s = item.s, hasStat = !!str(s.stat.value), pW = s.noPanel ? -50 : 330;
@@ -4742,10 +4809,10 @@
       else if (fitH(g) <= SH - 70) { while (g < 1.3 && fitH(g + 0.05) <= SH - 90) g += 0.05; }
       else { for (var u = 0; u < 9 && fitH(g) > SH - 70; u++) g -= 0.07; }
       fitH(g);
-      textBlock(c, s.title, 80, 56, SW - 160, F(700, 42 * g), 54 * g, '#0f172a', true);
+      RO('title'); textBlock(c, s.title, 80, 56, SW - 160, F(700, 42 * g), 54 * g, '#0f172a', true); RO();
       var ly = 56 + tH + 14;
       c.fillStyle = gradFill(c, 80, ly, 90, 6, T); roundRectPath(c, 80, ly, 90, 6, 3); c.fill();
-      rec({ t: 'grad', x: 80, y: ly, w: 90, h: 6, r: 3 });
+      rec({ t: 'grad', x: 80, y: ly, w: 90, h: 6, r: 3, role: 'bar' });
       var by = ly + 34, top = by;
       REC_PAUSE = true;
       bl.forEach(function (b) {
@@ -4754,31 +4821,39 @@
       });
       REC_PAUSE = false;
       c.font = F(400, 27 * g);
-      if (bl.length) rec({ t: 'bullets', items: bl.map(function (b) { return wrapText(c, b, bw - 34); }), texts: bl, dot: T.a, x: 80, y: top, w: bw, h: by - top - 16 * g, size: 27 * g, lh: 40 * g, gap: 16 * g, indent: 34, color: '#334155' });
+      if (bl.length) rec({ role: 'bullets', t: 'bullets', items: bl.map(function (b) { return wrapText(c, b, bw - 34); }), texts: bl, dot: T.a, x: 80, y: top, w: bw, h: by - top - 16 * g, size: 27 * g, lh: 40 * g, gap: 16 * g, indent: 34, color: '#334155' });
       var px = SW - 80 - pW, pcy = Math.max(top + 150, (top + SH - 70) / 2);
+      var spic = !s.noPanel && s.pic && elImgs[s.pic];
+      var slh = hasStat && str(s.stat.label) ? textBlock(c, s.stat.label, 0, 0, pW - 50, F(500, 22), 32, '#334155', false) : 0;
+      var sph = hasStat ? 120 + slh + 40 : 0, spy = pcy - sph / 2;
+      if (spic) {
+        var shh = Math.min(pW * spic.naturalHeight / spic.naturalWidth, hasStat ? Math.max(120, SH - 110 - top - sph - 20) : SH - 110 - top);
+        var tot = shh + (hasStat ? 20 + sph : 0), sy0 = Math.max(top - 10, pcy - tot / 2);
+        drawEl(c, normEl({ t: 'img', src: s.pic, shape: 'rect', r: 24, x: px, y: sy0, w: pW, h: shh, role: 'pic' }), null);
+        spy = sy0 + shh + 20;
+      }
       if (s.noPanel) { /* text uses the full width */ }
       else if (hasStat) {
-        var lh = str(s.stat.label) ? textBlock(c, s.stat.label, 0, 0, pW - 50, F(500, 22), 32, '#334155', false) : 0;
-        var ph = 120 + lh + 40, py = pcy - ph / 2;
-        shadowCard(c, px, py, pW, ph, 28, T.soft);
+        RO('stat:box'); shadowCard(c, px, spy, pW, sph, 28, T.soft); RO('stat:value');
         c.font = F(700, 64); c.fillStyle = T.accent; c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.fillText(str(s.stat.value), px + pW / 2, py + 72, pW - 30);
-        rec({ t: 'text', text: str(s.stat.value), x: px + 15, y: py + 40, w: pW - 30, h: 64, size: 64, weight: 700, color: T.accent, align: 'center', lh: 64, valign: 'middle' });
-        textBlock(c, s.stat.label, px + 25, py + 120, pW - 50, F(500, 22), 32, '#334155', true, 'center');
-      } else {
-        circleFill(c, px + pW / 2, pcy, 118, rgba(T.a, 0.10));
-        circleFill(c, px + pW / 2, pcy, 88, rgba(T.b, 0.12));
+        c.fillText(str(s.stat.value), px + pW / 2, spy + 72, pW - 30);
+        rec({ t: 'text', text: str(s.stat.value), x: px + 15, y: spy + 40, w: pW - 30, h: 64, size: 64, weight: 700, color: T.accent, align: 'center', lh: 64, valign: 'middle' });
+        RO('stat:label'); textBlock(c, s.stat.label, px + 25, spy + 120, pW - 50, F(500, 22), 32, '#334155', true, 'center'); RO();
+      } else if (!spic) {
+        RO('icon:bg'); circleFill(c, px + pW / 2, pcy, 118, rgba(T.a, 0.10));
+        circleFill(c, px + pW / 2, pcy, 88, rgba(T.b, 0.12)); RO('icon');
         c.font = F(400, 96); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000';
         c.fillText(s.icon || '💡', px + pW / 2, pcy + 6);
-        rec({ t: 'text', text: s.icon || '💡', x: px, y: pcy - 54, w: pW, h: 120, size: 96, weight: 400, color: '#000000', align: 'center', lh: 120, valign: 'middle' });
+        rec({ t: 'text', text: s.icon || '💡', x: px, y: pcy - 54, w: pW, h: 120, size: 96, weight: 400, color: '#000000', align: 'center', lh: 120, valign: 'middle' }); RO();
       }
       c.font = F(400, 16); c.fillStyle = '#94a3b8'; c.textBaseline = 'middle';
       c.textAlign = 'left'; c.fillText([C.title, docs.org].map(str).filter(Boolean).join(' · '), 80, SH - 32, SW - 300);
       c.textAlign = 'right'; c.fillText((idx + 1) + ' / ' + total, SW - 60, SH - 32);
       var foot = [C.title, docs.org].map(str).filter(Boolean).join(' · ');
-      if (foot) rec({ t: 'text', text: foot, x: 80, y: SH - 47, w: SW - 300, h: 30, size: 16, weight: 400, color: '#94a3b8', align: 'left', lh: 30, valign: 'middle' });
-      rec({ t: 'text', text: (idx + 1) + ' / ' + total, x: SW - 260, y: SH - 47, w: 200, h: 30, size: 16, weight: 400, color: '#94a3b8', align: 'right', lh: 30, valign: 'middle' });
+      if (foot) rec({ role: 'footer', t: 'text', text: foot, x: 80, y: SH - 47, w: SW - 300, h: 30, size: 16, weight: 400, color: '#94a3b8', align: 'left', lh: 30, valign: 'middle' });
+      rec({ role: 'pageNum', t: 'text', text: (idx + 1) + ' / ' + total, x: SW - 260, y: SH - 47, w: 200, h: 30, size: 16, weight: 400, color: '#94a3b8', align: 'right', lh: 30, valign: 'middle' });
     }
+    RO();
     return o.cv;
   }
 
@@ -4799,6 +4874,7 @@
     if (!e || !/^(box|text|bullets|img)$/.test(e.t)) return null;
     var o = { t: e.t, x: num(e.x, 0), y: num(e.y, 0), w: Math.max(4, num(e.w, 100)), h: Math.max(4, num(e.h, 40)), alpha: Math.min(1, Math.max(0.05, num(e.alpha, 1))) };
     if (e.lock) o.lock = true;
+    if (typeof e.role === 'string' && /^[a-z]+(:[a-z0-9]+){0,2}$/i.test(e.role)) o.role = e.role;
     if (e.t === 'box') {
       o.shape = e.shape === 'ellipse' ? 'ellipse' : 'rect';
       o.fill = isHex(e.fill) ? e.fill : '#ffffff'; o.fill2 = isHex(e.fill2) ? e.fill2 : '';
@@ -4840,6 +4916,7 @@
     return out;
   }
   function drawEl(c, e, img) {
+    var prevRole = REC_ROLE; if (e.role) REC_ROLE = e.role;
     c.save();
     c.globalAlpha = e.alpha == null ? 1 : e.alpha;
     if (e.t === 'box') {
@@ -4900,6 +4977,7 @@
       rec({ t: 'img2', x: e.x, y: e.y, w: e.w, h: e.h, src: e.src, shape: e.shape, ring: e.ring, r: e.r });
     }
     c.restore();
+    REC_ROLE = prevRole;
   }
   function drawEls(c, els, img) { els.forEach(function (e) { drawEl(c, e, img); }); }
   // one element as a picture (gradients / header bands in PowerPoint)
@@ -4931,6 +5009,8 @@
         if (o.bg) e.lock = true;
       } else if (o.t === 'img') {
         e = { t: 'img', x: o.cx - o.r, y: o.cy - o.r, w: o.r * 2, h: o.r * 2, ring: o.ring, shape: 'circle', src: '' };
+      } else if (o.t === 'img2') {
+        e = { t: 'img', x: o.x, y: o.y, w: o.w, h: o.h, ring: o.ring, shape: o.shape, r: o.r, src: o.src || '' };
       } else if (o.t === 'text') {
         ca = hexA(o.color);
         var n = o.lines ? o.lines.length : 1;
@@ -4939,6 +5019,7 @@
         ca = hexA(o.color);
         e = { t: 'bullets', items: o.texts || o.items.map(function (l) { return l.join(' '); }), x: o.x, y: o.y, w: o.w, size: o.size, weight: 400, color: ca.hex, alpha: ca.a, lh: o.lh / o.size, gap: o.gap / o.size, dot: hexA(o.dot || T.a).hex };
       }
+      if (e && o.role) e.role = o.role;
       if (e) { e = normEl(e); if (e) out.push(e); }
     });
     return out;
@@ -4952,16 +5033,18 @@
   }
   function preloadEls(C) {
     var srcs = [];
-    allFree(C).forEach(function (f) { f.els.forEach(function (e) { if (e.t === 'img' && e.src && srcs.indexOf(e.src) < 0) srcs.push(e.src); }); });
+    var add = function (u) { if (u && srcs.indexOf(u) < 0) srcs.push(u); };
+    allFree(C).concat(TPLS).forEach(function (f) { f.els.forEach(function (e) { if (e.t === 'img') add(e.src); }); });
+    if (C) arr(C.pages || C.slides).forEach(function (p) { add(p.pic); });
     return Promise.all(srcs.map(function (s) { return loadImg(s).then(function (im) { elImgs[s] = im; }); }));
   }
   function slideFree(C, item) { return item.type === 'cover' ? C.coverFree : item.type === 'end' ? C.endFree : item.s.free; }
   function freeTarget(C, i) {
-    if (docKind === 'info') { var p = C.pages[i]; return { get: function () { return p.free; }, set: function (v) { p.free = v; }, label: 'หน้า ' + (i + 1) }; }
+    if (docKind === 'info') { var p = C.pages[i]; return { get: function () { return p.free; }, set: function (v) { p.free = v; }, getTpl: function () { return p.tpl || ''; }, setTpl: function (v) { p.tpl = v; }, label: 'หน้า ' + (i + 1) }; }
     var it = slideList(C)[i];
-    if (it.type === 'cover') return { get: function () { return C.coverFree; }, set: function (v) { C.coverFree = v; }, label: 'สไลด์ 1 · หน้าปก' };
-    if (it.type === 'end') return { get: function () { return C.endFree; }, set: function (v) { C.endFree = v; }, label: 'สไลด์สุดท้าย' };
-    return { get: function () { return it.s.free; }, set: function (v) { it.s.free = v; }, label: 'สไลด์ ' + (i + 1) };
+    if (it.type === 'cover') return { get: function () { return C.coverFree; }, set: function (v) { C.coverFree = v; }, getTpl: function () { return C.coverTpl || ''; }, setTpl: function (v) { C.coverTpl = v; }, label: 'สไลด์ 1 · หน้าปก' };
+    if (it.type === 'end') return { get: function () { return C.endFree; }, set: function (v) { C.endFree = v; }, getTpl: function () { return C.endTpl || ''; }, setTpl: function (v) { C.endTpl = v; }, label: 'สไลด์สุดท้าย' };
+    return { get: function () { return it.s.free; }, set: function (v) { it.s.free = v; }, getTpl: function () { return it.s.tpl || ''; }, setTpl: function (v) { it.s.tpl = v; }, label: 'สไลด์ ' + (i + 1) };
   }
   function freeNote() {
     return '<div class="text-xs rounded-xl bg-amber-50 border border-amber-200 text-amber-800 p-2">✏️ หน้านี้จัดวางอิสระอยู่ — ข้อความที่แก้ตรงนี้จะไม่เปลี่ยนในภาพ ให้แก้ที่ปุ่ม <b>✏️ จัดวาง</b> เหนือภาพตัวอย่าง (หรือดับเบิลคลิกที่ภาพ) หรือกด <b>↺ อัตโนมัติ</b> เพื่อกลับไปใช้ข้อความจากช่องนี้</div>';
@@ -4989,7 +5072,9 @@
     var info = docKind === 'info', sz = INFO_SIZES[docs.info.size] || INFO_SIZES.a4;
     Promise.all([docFontsReady(), loadImg(docImage()), preloadEls(C)]).then(function (r) {
       var img = r[1], target = freeTarget(C, i), els;
+      var tp0 = target.get() ? null : tplOf(C, i);
       if (target.get()) els = JSON.parse(JSON.stringify(target.get().els));
+      else if (tp0) els = instantiate(tp0, tplCtx(C, i, img)).slice();
       else {
         var ops = [], list = info ? null : slideList(C);
         REC = ops;
@@ -5014,10 +5099,11 @@
       '<div class="flex flex-wrap items-center gap-1.5 p-2 border-b border-slate-100 bg-slate-50 text-sm">' +
       '<span class="font-semibold text-indigo-700 mr-1">✏️ จัดวางอิสระ · ' + esc(FE.target.label) + '</span>' +
       feBtn('addText', '🔤 ข้อความ', 'เพิ่มข้อความ') + feBtn('addBullets', '📋 รายการ', 'เพิ่มรายการแบบมีจุด') + feBtn('addIcon', '😀 ไอคอน', 'เพิ่มไอคอน') +
-      feBtn('addBox', '▭ กล่อง', 'เพิ่มกล่องสี่เหลี่ยม') + feBtn('addCircle', '◯ วงกลม', 'เพิ่มวงกลม') + feBtn('addLogo', '🧑 โลโก้/ตัวละคร', 'เพิ่มรูปตัวละครหรือโลโก้') + feBtn('addPic', '🖼️ อัปโหลดรูป', 'เพิ่มรูปจากเครื่อง') +
+      feBtn('addBox', '▭ กล่อง', 'เพิ่มกล่องสี่เหลี่ยม') + feBtn('addCircle', '◯ วงกลม', 'เพิ่มวงกลม') + feBtn('addLogo', '🧑 โลโก้/ตัวละคร', 'เพิ่มรูปตัวละครหรือโลโก้') + feBtn('addPic', '🖼️ อัปโหลดรูป', 'เพิ่มรูปจากเครื่อง') + feBtn('bgPic', '🌄 รูปพื้นหลัง', 'ใช้รูป (เช่นดีไซน์จาก Canva) เป็นพื้นหลังเต็มหน้า') +
       '<span class="w-px h-6 bg-slate-200 mx-1"></span>' + feBtn('undo', '↶', 'ย้อนกลับ (Ctrl+Z)') + feBtn('zoomOut', '－', 'ย่อมุมมอง') + feBtn('zoomFit', 'พอดีจอ', 'ขนาดพอดีจอ') + feBtn('zoomIn', '＋', 'ขยายมุมมอง') +
       '<span class="flex-1"></span>' +
       (FE.wasFree ? feBtn('reset', '↺ กลับเป็นอัตโนมัติ', 'ทิ้งการจัดวางอิสระของหน้านี้', 'text-rose-600') : '') +
+      feBtn('saveTpl', '💾 บันทึกเป็นแม่แบบ', 'เก็บดีไซน์นี้ไว้ใช้กับหน้าอื่นหรือครั้งต่อไป', 'text-emerald-700 border-emerald-200') +
       feBtn('cancel', 'ยกเลิก', 'ปิดโดยไม่บันทึก') +
       '<button type="button" data-fe="done" class="px-4 py-1.5 rounded-lg bg-indigo-500 hover:bg-indigo-600 text-white font-medium">✔ บันทึก</button>' +
       '<input type="file" id="fePicFile" accept="image/*" class="hidden"></div>' +
@@ -5199,6 +5285,8 @@
       feAdd({ t: 'img', src: '', shape: 'circle', x: W / 2 - 110, y: H * 0.38, w: 220, h: 220, ring: 8 });
     }
     else if (a === 'addPic') { FE.picFor = -1; $('fePicFile').click(); }
+    else if (a === 'bgPic') { FE.picFor = -2; $('fePicFile').click(); }
+    else if (a === 'saveTpl') saveFeAsTpl();
     else if (a === 'changePic') { FE.picFor = FE.sel; $('fePicFile').click(); }
     else if (a === 'useLogo' && e) { if (!FE.img) { toast('warning', 'ยังไม่มีรูปตัวละคร/โลโก้'); return; } feSnap(); e.src = ''; feDraw(); renderFeProps(); }
     else if (a === 'undo') { if (!FE.undo.length) { toast('info', 'ไม่มีอะไรให้ย้อนกลับแล้ว'); return; } FE.els = JSON.parse(FE.undo.pop()); FE.sel = -1; feDraw(); renderFeProps(); }
@@ -5212,6 +5300,7 @@
     }
     else if (a === 'zoomIn' || a === 'zoomOut') { FE.zoom = Math.max(0.15, Math.min(2, (FE.zoomV || 0.5) * (a === 'zoomIn' ? 1.2 : 1 / 1.2))); feFit(); }
     else if (a === 'zoomFit') { FE.zoom = 0; feFit(); }
+    else if (a === 'unlock' && e) { feSnap(); delete e.lock; feDraw(); renderFeProps(); }
     else if (a === 'center' && e) { feSnap(); e.x = Math.round(FE.W / 2 - e.w / 2); feDraw(); feSyncPos(); }
     else if (a === 'done') {
       if (FE.dirty || !FE.wasFree) {
@@ -5248,6 +5337,15 @@
         elImgs[p.src] = im;
         var e = FE.els[FE.picFor];
         if (FE.picFor >= 0 && e && e.t === 'img') { feSnap(); e.src = p.src; feDraw(); renderFeProps(); return; }
+        if (FE.picFor === -2) {
+          // full-page background picture right above the page colour
+          feSnap();
+          var at = 0; while (at < FE.els.length && FE.els[at].lock) at++;
+          FE.els.splice(at, 0, normEl({ t: 'img', src: p.src, shape: 'rect', r: 0, x: 0, y: 0, w: FE.W, h: FE.H, lock: true }));
+          FE.sel = -1; feDraw(); renderFeProps();
+          toast('success', 'ใส่รูปพื้นหลังแล้ว — ลบชิ้นที่ไม่ต้องการ (เช่นแถบหัวเดิม) ได้เลย');
+          return;
+        }
         var w = Math.min(FE.W * 0.5, p.w), h = w * p.h / p.w;
         feAdd({ t: 'img', src: p.src, shape: 'rect', r: 16, x: FE.W / 2 - w / 2, y: FE.H * 0.35, w: w, h: h });
       });
@@ -5262,6 +5360,7 @@
     else if (k === 'shadow') e.shadow = !!v;
     else if (k === 'ringOn') { e.ring = v ? 8 : 0; full = true; }
     else if (/^(fill|fill2|color|dot)$/.test(k)) e[k] = v;
+    else if (k === 'role') { if (v) e.role = v; else delete e.role; }
     else if (k === 'gdir' || k === 'shape') { e[k] = v; if (k === 'shape' && e.t === 'img' && v === 'circle') e.h = e.w; full = true; }
     else if (k === 'alpha') e.alpha = Math.min(1, Math.max(0.05, Number(v) / 100));
     else { var n = Number(v); if (!isFinite(n) || v === '') return; if (k === 'lh' || k === 'gap') e[k] = n; else e[k] = k === 'weight' ? n : Math.max(k === 'x' || k === 'y' ? -99999 : 1, n); if (k === 'w' && e.t === 'img' && e.shape === 'circle') e.h = e.w; }
@@ -5322,11 +5421,16 @@
         h.push('<label class="flex items-center gap-2 text-xs"><input type="checkbox" data-p="shadow"' + (e.shadow ? ' checked' : '') + ' class="accent-indigo-500"> เงา</label>');
       }
     }
+    if (e.t === 'img' && e.lock) h.push('<div>' + feBtn('unlock', '🔓 ปลดล็อก (ให้ย้าย/ลบได้)', '', '!py-1 text-xs') + '</div>');
     if (e.t === 'img') {
       h.push('<div class="flex flex-wrap gap-1">' + feBtn('changePic', '🔄 เปลี่ยนรูป', 'เลือกรูปใหม่จากเครื่อง', '!py-1 text-xs') + feBtn('useLogo', '🧑 ใช้รูปตัวละคร/โลโก้', '', '!py-1 text-xs') + '</div>');
       h.push(feRow('รูปทรง', '<select data-p="shape" class="w-full rounded-lg border border-slate-200 px-2 py-1 text-sm"><option value="circle"' + (e.shape === 'circle' ? ' selected' : '') + '>วงกลม</option><option value="rect"' + (e.shape === 'rect' ? ' selected' : '') + '>สี่เหลี่ยม</option></select>'));
       if (e.shape === 'rect') h.push(feRow('ความโค้งมุม', fePropIn('r', Math.round(e.r), 'range', 'min="0" max="' + Math.round(Math.min(e.w, e.h) / 2) + '"')));
       h.push('<label class="flex items-center gap-2 text-xs"><input type="checkbox" data-p="ringOn"' + (e.ring ? ' checked' : '') + ' class="accent-indigo-500"> กรอบขาว</label>');
+    }
+    if (e.t === 'text' || e.t === 'bullets' || e.t === 'img') {
+      h.push(feRow('ช่องข้อมูล (เมื่อใช้เป็นแม่แบบ)', '<select data-p="role" class="w-full rounded-lg border border-slate-200 px-2 py-1 text-sm">' +
+        roleOptions(e).map(function (o) { return '<option value="' + o[0] + '"' + ((e.role || '') === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'));
     }
     h.push(feRow('ความทึบ', fePropIn('alpha', Math.round((e.alpha == null ? 1 : e.alpha) * 100), 'range', 'min="5" max="100"')));
     if (!e.lock) {
@@ -5336,6 +5440,258 @@
       h.push(feRow('ลำดับชั้น', '<div class="flex flex-wrap gap-1">' + feBtn('front', '⏫ หน้าสุด', '', '!py-1 text-xs') + feBtn('fwd', '🔼', 'ขึ้นมา 1 ชั้น', '!py-1 text-xs') + feBtn('bwd', '🔽', 'ลงไป 1 ชั้น', '!py-1 text-xs') + feBtn('back', '⏬ หลังสุด', '', '!py-1 text-xs') + '</div>'));
     }
     pr.innerHTML = h.join('');
+  }
+
+  /* ---------- templates: saved designs with placeholders that are filled from each page's content ---------- */
+  var LS_TPL = 'hf_templates_v1';
+  var TPLS = [];
+  function isDarkHex(h) {
+    var m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h || ''); if (!m) return false;
+    return (0.299 * parseInt(m[1], 16) + 0.587 * parseInt(m[2], 16) + 0.114 * parseInt(m[3], 16)) < 150;
+  }
+  function normTpl(t) {
+    if (!t || (t.kind !== 'info' && t.kind !== 'slides')) return null;
+    var els = arr(t.els).map(normEl).filter(Boolean).slice(0, 400);
+    if (!els.length) return null;
+    return {
+      id: /^[a-z0-9_-]{2,40}$/i.test(t.id || '') ? t.id : 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      name: str(t.name).slice(0, 60) || 'แม่แบบ', kind: t.kind, stype: /^(cover|content|end)$/.test(t.stype) ? t.stype : '',
+      W: Math.max(100, num(t.W, t.kind === 'info' ? 1080 : SW)), H: Math.max(100, num(t.H, t.kind === 'info' ? 1527 : SH)),
+      els: els, thumb: /^data:image\/(jpeg|png);base64,/.test(t.thumb || '') ? t.thumb : '', created: num(t.created, Date.now())
+    };
+  }
+  function loadTpls() {
+    var a = []; try { a = JSON.parse(lsGet(LS_TPL) || '[]'); } catch (e) { a = []; }
+    TPLS = arr(a).map(normTpl).filter(Boolean);
+  }
+  function saveTpls() {
+    if (lsSet(LS_TPL, JSON.stringify(TPLS))) return true;
+    Swal.fire({ icon: 'error', title: 'พื้นที่เก็บแม่แบบเต็ม', text: 'ลบแม่แบบที่ไม่ใช้ หรือส่งออกเป็นไฟล์เก็บไว้ก่อน (รูปขนาดใหญ่ในแม่แบบใช้พื้นที่มาก)', confirmButtonColor: '#6366f1' });
+    return false;
+  }
+  function tplGet(id) { for (var i = 0; i < TPLS.length; i++) if (TPLS[i].id === id) return TPLS[i]; return null; }
+  function tplThumb(els, W, H) {
+    var o = newCanvas(W, H, 260 / W), p = REC_PAUSE; REC_PAUSE = true;
+    try { o.c.fillStyle = '#fff'; o.c.fillRect(0, 0, W, H); drawEls(o.c, JSON.parse(JSON.stringify(els)), null); } finally { REC_PAUSE = p; }
+    return o.cv.toDataURL('image/jpeg', 0.75);
+  }
+  // context of one page / slide for filling a template
+  function tplCtx(C, i, img) {
+    if (docKind === 'info') {
+      var sz = INFO_SIZES[docs.info.size] || INFO_SIZES.a4, pg = C.pages[i];
+      return { kind: 'info', C: C, pi: i, page: pg, secs: pg.sections.filter(function (s) { return str(s.title) || lines(s.points).length; }), W: sz.w, H: sz.h, img: img };
+    }
+    var list = slideList(C);
+    return { kind: 'slides', C: C, item: list[i], idx: i, total: list.length, W: SW, H: SH, img: img };
+  }
+  function tplOf(C, i) {
+    var id = freeTarget(C, i).getTpl(), t = id ? tplGet(id) : null;
+    return t && t.kind === docKind ? t : null;
+  }
+  function roleData(role, x) {
+    var C = x.C, p = role.split(':'), g = p[0];
+    if (x.kind === 'info') {
+      var pg = x.page, first = x.pi === 0, last = x.pi === C.pages.length - 1;
+      if (g === 'bg') return pg.bg || pg.bg2 ? { fill: pg.bg || theme().soft, fill2: pg.bg2 || '' } : {};
+      if (g === 'pill') return p[1] === 'box' ? {} : { text: '💚 สำหรับ' + getAudience().th };
+      if (g === 'title') return { text: first ? C.title : (pg.heading || C.title) };
+      if (g === 'docTitle') return { text: C.title };
+      if (g === 'subtitle') return { text: first ? C.subtitle : '' };
+      if (g === 'heading') return { text: first ? pg.heading : '' };
+      if (g === 'stat') {
+        var hl = pg.highlight || {}; if (!str(hl.value)) return { remove: 1 };
+        return p[1] === 'value' ? { text: hl.value } : p[1] === 'label' ? { text: hl.label } : {};
+      }
+      if (g === 'sec') {
+        var sc = x.secs[Number(p[1]) - 1]; if (!sc) return { remove: 1 };
+        var dk = !!(sc.fill && isDarkHex(sc.fill));
+        if (p[2] === 'box') return sc.fill ? { fill: sc.fill } : {};
+        if (p[2] === 'title') return { text: sc.title, color: dk ? '#ffffff' : undefined };
+        if (p[2] === 'points') return { items: lines(sc.points), color: dk ? '#f1f5f9' : undefined, dot: dk ? '#ffffff' : undefined };
+        if (p[2] === 'icon') return { text: sc.icon || '✅' };
+        return {};
+      }
+      if (g === 'cta') return last && str(C.cta) ? (p[1] === 'box' ? {} : { text: '📣 ' + C.cta }) : { remove: 1 };
+      if (g === 'source') return last && str(C.source) ? { text: 'อ้างอิง: ' + C.source } : { remove: 1 };
+      if (g === 'org') return { text: str(docs.org) };
+      if (g === 'pageNum') return C.pages.length > 1 ? { text: 'หน้า ' + (x.pi + 1) + '/' + C.pages.length } : { remove: 1 };
+      if (g === 'logo') return x.img ? {} : { remove: 1 };
+      if (g === 'pic') return pg.pic ? { src: pg.pic } : { remove: 1 };
+      return {};
+    }
+    var it = x.item, s = it.s;
+    if (g === 'bg') return s && (s.bg || s.bg2) ? { fill: s.bg || '#ffffff', fill2: s.bg2 || '' } : {};
+    if (g === 'pill') return p[1] === 'box' ? {} : { text: '💚 สำหรับ' + getAudience().th };
+    if (g === 'title') return { text: it.type === 'content' ? s.title : it.type === 'end' ? 'ขอบคุณ 🙏' : C.title };
+    if (g === 'subtitle') return { text: it.type === 'cover' ? C.subtitle : '' };
+    if (g === 'closing') return { text: C.closing };
+    if (g === 'presenter') return { text: docs.presenter };
+    if (g === 'org') return { text: docs.org };
+    if (g === 'presenterOrg') return { text: [docs.presenter, docs.org].map(str).filter(Boolean).join(' · ') };
+    if (g === 'line') return docs.presenter || docs.org ? {} : { remove: 1 };
+    if (g === 'bullets') return { items: s ? lines(s.bullets) : [] };
+    if (g === 'stat') { if (!s || !str(s.stat.value)) return { remove: 1 }; return p[1] === 'value' ? { text: s.stat.value } : p[1] === 'label' ? { text: s.stat.label } : {}; }
+    if (g === 'icon') { if (!s || str(s.stat.value) || s.pic || s.noPanel) return { remove: 1 }; return p[1] === 'bg' ? {} : { text: s.icon || '💡' }; }
+    if (g === 'footer') return { text: [C.title, docs.org].map(str).filter(Boolean).join(' · ') };
+    if (g === 'pageNum') return { text: (x.idx + 1) + ' / ' + x.total };
+    if (g === 'logo') return x.img ? {} : { remove: 1 };
+    if (g === 'pic') return s && s.pic ? { src: s.pic } : { remove: 1 };
+    return {};
+  }
+  var measureC = null;
+  function elHeight(c, e) {
+    if (e.t === 'text') return elLines(c, e).length * e.size * e.lh;
+    c.font = F(e.weight, e.size);
+    var lh = e.size * e.lh, ind = Math.round(e.size * 1.05), h = 0;
+    e.items.forEach(function (it) { if (str(it)) h += wrapText(c, str(it), Math.max(10, e.w - ind)).length * lh + e.size * e.gap; });
+    return h - e.size * e.gap;
+  }
+  // shrink text that no longer fits the space the template gave it
+  function fitEl(e, maxH) {
+    if (!measureC) measureC = document.createElement('canvas').getContext('2d');
+    var s0 = e.size;
+    for (var i = 0; i < 12; i++) { if (elHeight(measureC, e) <= maxH * 1.08 || e.size <= s0 * 0.55) break; e.size *= 0.93; }
+  }
+  // template + page content -> elements
+  function instantiate(t, x) {
+    var sx = x.W / t.W, sy = x.H / t.H, sf = Math.min(sx, sy), out = [], slots = 0;
+    t.els.forEach(function (e0) {
+      var e = JSON.parse(JSON.stringify(e0));
+      e.x *= sx; e.w *= sx; e.y *= sy; e.h *= sy; if (e.size) e.size *= sf; if (e.ring) e.ring *= sf;
+      if (e.role) {
+        var d = roleData(e.role, x);
+        if (/^sec:\d+:box$/.test(e.role)) slots++;
+        if (d.remove) return;
+        if (d.text !== undefined) { if (!str(d.text)) return; e.text = str(d.text); }
+        if (d.items !== undefined) { if (!d.items.length) return; e.items = d.items; }
+        if (d.fill) { e.fill = d.fill; e.fill2 = d.fill2 || ''; if (e.fill2) e.gdir = 'v'; }
+        if (d.color) e.color = d.color;
+        if (d.dot) e.dot = d.dot;
+        if (d.src !== undefined) e.src = d.src;
+        if (e.t === 'text' || e.t === 'bullets') fitEl(e, e0.h * sy);
+      }
+      out.push(e);
+    });
+    if (x.kind === 'info' && slots && x.secs.length > slots) out._missing = x.secs.length - slots;
+    return out;
+  }
+
+  /* template picker */
+  function tplCard(t, cur) {
+    return '<div class="rounded-xl border ' + (cur ? 'border-indigo-500 ring-2 ring-indigo-200' : 'border-slate-200') + ' bg-white p-2 text-left flex flex-col gap-1.5">' +
+      (t.thumb ? '<img src="' + t.thumb + '" class="w-full rounded-lg border border-slate-100 bg-slate-50 object-contain" style="aspect-ratio:' + t.W + '/' + t.H + '">' : '<div class="w-full rounded-lg bg-slate-100" style="aspect-ratio:' + t.W + '/' + t.H + '"></div>') +
+      '<div class="flex items-center gap-1"><span class="flex-1 truncate text-sm font-medium text-slate-700" title="' + esc(t.name) + '">' + (cur ? '✅ ' : '') + esc(t.name) + '</span>' +
+      '<button type="button" data-tren="' + t.id + '" class="text-xs text-slate-400 hover:text-indigo-600" title="เปลี่ยนชื่อ">✎</button>' +
+      '<button type="button" data-tdel="' + t.id + '" class="text-xs text-slate-400 hover:text-rose-600" title="ลบแม่แบบ">🗑️</button></div>' +
+      '<div class="flex gap-1"><button type="button" data-tuse="' + t.id + '" class="flex-1 text-xs rounded-lg bg-indigo-500 hover:bg-indigo-600 text-white py-1">ใช้กับหน้านี้</button>' +
+      (t.kind === 'info' || t.stype === 'content' ? '<button type="button" data-tall="' + t.id + '" class="flex-1 text-xs rounded-lg border border-indigo-200 text-indigo-700 hover:bg-indigo-50 py-1">' + (t.kind === 'info' ? 'ใช้ทุกหน้า' : 'ใช้ทุกสไลด์เนื้อหา') + '</button>' : '') + '</div></div>';
+  }
+  function openTplPicker(i) {
+    var C = curDoc().content; if (!C) return;
+    var tg = freeTarget(C, i), list = TPLS.filter(function (t) { return t.kind === docKind; });
+    var html = '<div class="text-left text-sm space-y-3">' +
+      '<div class="text-slate-600">แม่แบบ = ดีไซน์ที่บันทึกไว้ (ตำแหน่ง สี รูป โลโก้) ระบบจะเติมข้อความของแต่ละหน้าลงในช่องให้เอง ใช้แม่แบบต่างกันได้ทุกหน้า และเก็บไว้ใช้ครั้งต่อไปได้</div>' +
+      (list.length ? '<div class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[55vh] overflow-y-auto p-1">' + list.map(function (t) { return tplCard(t, tg.getTpl() === t.id); }).join('') + '</div>'
+        : '<div class="rounded-xl bg-amber-50 border border-amber-200 text-amber-800 p-3">ยังไม่มีแม่แบบ' + (docKind === 'info' ? 'ของ Infographic' : 'ของสไลด์') + ' — วิธีสร้าง:<ol class="list-decimal pl-5 mt-1 space-y-0.5">' +
+          '<li>กด <b>✏️ จัดวาง</b> ที่หน้าใดก็ได้ แล้วจัดตำแหน่ง สี รูป โลโก้ ตามต้องการ</li>' +
+          '<li>ถ้ามีดีไซน์สำเร็จรูป (เช่นจาก Canva) กด <b>🖼️ รูปพื้นหลัง</b> แล้วเลือกไฟล์ภาพ</li>' +
+          '<li>กด <b>💾 บันทึกเป็นแม่แบบ</b> แล้วตั้งชื่อ</li></ol></div>') +
+      '<div class="flex flex-wrap gap-2 pt-1 border-t border-slate-100">' +
+      (tg.getTpl() ? '<button type="button" data-tnone class="text-xs rounded-lg border border-slate-200 px-3 py-1.5 hover:bg-slate-50">↺ เลิกใช้แม่แบบในหน้านี้</button>' : '') +
+      '<span class="flex-1"></span>' +
+      '<button type="button" data-timp class="text-xs rounded-lg border border-slate-200 px-3 py-1.5 hover:bg-slate-50">⬆️ นำเข้าไฟล์แม่แบบ</button>' +
+      (TPLS.length ? '<button type="button" data-texp class="text-xs rounded-lg border border-slate-200 px-3 py-1.5 hover:bg-slate-50">⬇️ ส่งออกแม่แบบทั้งหมด</button>' : '') +
+      '<input type="file" id="tplFile" accept=".json,application/json" class="hidden"></div></div>';
+    Swal.fire({
+      title: '🧩 แม่แบบ · ' + tg.label, html: html, width: 860, showConfirmButton: false, showCloseButton: true,
+      didOpen: function (box) {
+        box.addEventListener('click', function (e) {
+          var b = e.target.closest('button'); if (!b) return;
+          var id;
+          if ((id = b.getAttribute('data-tuse'))) { applyTpl(id, [i]); Swal.close(); }
+          else if ((id = b.getAttribute('data-tall'))) { applyTpl(id, 'all'); Swal.close(); }
+          else if ((id = b.getAttribute('data-tdel'))) delTpl(id, i);
+          else if ((id = b.getAttribute('data-tren'))) renameTpl(id, i);
+          else if (b.hasAttribute('data-tnone')) { tg.setTpl(''); saveDocs(); renderDocEditor(); renderDocPreview(); Swal.close(); }
+          else if (b.hasAttribute('data-texp')) exportTpls();
+          else if (b.hasAttribute('data-timp')) $('tplFile').click();
+        });
+        $('tplFile').addEventListener('change', function () { var f = this.files && this.files[0]; this.value = ''; if (f) importTpls(f, i); });
+      }
+    });
+  }
+  function applyTpl(id, which) {
+    var C = curDoc().content, t = tplGet(id); if (!C || !t) return;
+    var idx = [];
+    if (which === 'all') {
+      if (docKind === 'info') C.pages.forEach(function (p, k) { idx.push(k); });
+      else slideList(C).forEach(function (it, k) { if (it.type === 'content') idx.push(k); });
+    } else idx = which;
+    var hadFree = 0;
+    idx.forEach(function (k) { var tg = freeTarget(C, k); if (tg.get()) { hadFree++; tg.set(null); } tg.setTpl(id); });
+    saveDocs(); renderDocEditor(); renderDocPreview();
+    toast('success', 'ใช้แม่แบบ “' + t.name + '” แล้ว' + (hadFree ? ' (ล้างการจัดวางอิสระเดิม ' + hadFree + ' หน้า)' : ''));
+  }
+  function delTpl(id, i) {
+    var t = tplGet(id); if (!t) return;
+    Swal.fire({ icon: 'warning', title: 'ลบแม่แบบ “' + t.name + '”?', text: 'หน้าที่ใช้แม่แบบนี้จะกลับไปจัดวางอัตโนมัติ', showCancelButton: true, confirmButtonText: 'ลบ', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#e11d48' })
+      .then(function (r) {
+        if (r.isConfirmed) { TPLS = TPLS.filter(function (x) { return x.id !== id; }); saveTpls(); renderDocEditor(); renderDocPreview(); }
+        openTplPicker(i);
+      });
+  }
+  function renameTpl(id, i) {
+    var t = tplGet(id); if (!t) return;
+    Swal.fire({ title: 'เปลี่ยนชื่อแม่แบบ', input: 'text', inputValue: t.name, showCancelButton: true, confirmButtonText: 'บันทึก', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#6366f1' })
+      .then(function (r) { if (r.isConfirmed && str(r.value)) { t.name = str(r.value).slice(0, 60); saveTpls(); renderDocEditor(); } openTplPicker(i); });
+  }
+  function exportTpls() {
+    var data = { app: 'Batman Studio', type: 'templates', version: 1, templates: TPLS };
+    downloadBlob(new Blob([JSON.stringify(data)], { type: 'application/json' }), 'batman-studio-templates.json');
+    toast('success', 'ส่งออกแม่แบบ ' + TPLS.length + ' แบบแล้ว');
+  }
+  function importTpls(f, i) {
+    readAsText(f).then(function (txt) {
+      var o = JSON.parse(txt), list = arr(o && (o.templates || (o.kind ? [o] : o))).map(normTpl).filter(Boolean);
+      if (!list.length) throw new Error('none');
+      list.forEach(function (t) { if (tplGet(t.id)) t.id = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); TPLS.push(t); });
+      if (saveTpls()) toast('success', 'นำเข้าแม่แบบ ' + list.length + ' แบบแล้ว');
+      openTplPicker(i);
+    }).catch(function () { toast('error', 'ไฟล์นี้ไม่ใช่ไฟล์แม่แบบของ Batman Studio'); });
+  }
+  function readAsText(file) {
+    return new Promise(function (resolve, reject) { var r = new FileReader(); r.onload = function () { resolve(String(r.result)); }; r.onerror = reject; r.readAsText(file); });
+  }
+  // save the design open in the free layout editor as a reusable template
+  function saveFeAsTpl() {
+    Swal.fire({
+      title: '💾 บันทึกเป็นแม่แบบ', input: 'text', inputPlaceholder: 'ชื่อแม่แบบ เช่น หัวสีเขียว + โลโก้ รพ.สต.',
+      html: '<div class="text-sm text-slate-500">ข้อความที่เป็น “ช่องข้อมูล” (เช่น หัวเรื่อง หัวข้อย่อย) จะถูกแทนด้วยเนื้อหาของหน้าที่นำแม่แบบไปใช้ ส่วนข้อความ รูป และกล่องอื่นๆ จะคงไว้เหมือนเดิม</div>',
+      showCancelButton: true, confirmButtonText: 'บันทึก', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#6366f1', target: $('feModal') || 'body',
+      inputValidator: function (v) { return str(v) ? null : 'กรุณาตั้งชื่อแม่แบบ'; }
+    }).then(function (r) {
+      if (!r.isConfirmed || !FE) return;
+      feDraw(); // makes sure text heights are up to date
+      var C = curDoc().content, stype = FE.info ? '' : slideList(C)[FE.i].type;
+      var t = normTpl({ name: r.value, kind: FE.info ? 'info' : 'slides', stype: stype, W: FE.W, H: FE.H, els: FE.els, thumb: tplThumb(FE.els, FE.W, FE.H), created: Date.now() });
+      TPLS.push(t);
+      if (saveTpls()) toast('success', 'บันทึกแม่แบบ “' + t.name + '” แล้ว — ใช้กับหน้าอื่นได้ที่ปุ่ม 🧩 แม่แบบ');
+      else TPLS.pop();
+    });
+  }
+  function roleOptions(e) {
+    var o = [['', '— ไม่ใช่ช่องข้อมูล (คงที่) —']];
+    if (e.t === 'img') return o.concat([['logo', 'โลโก้/รูปตัวละคร'], ['pic', 'รูปประกอบของหน้า']]);
+    if (docKind === 'info') {
+      o = o.concat([['title', 'หัวเรื่อง'], ['subtitle', 'คำโปรย'], ['heading', 'หัวข้อของหน้า'], ['docTitle', 'ชื่อเรื่อง (ตัวเล็ก)'], ['stat:value', 'ตัวเลขเด่น'], ['stat:label', 'คำอธิบายตัวเลข'],
+        ['cta', 'ข้อความเชิญชวน'], ['source', 'แหล่งอ้างอิง'], ['org', 'หน่วยงาน'], ['pageNum', 'เลขหน้า'], ['pill', 'กลุ่มเป้าหมาย']]);
+      for (var k = 1; k <= 10; k++) o.push(['sec:' + k + ':title', 'หัวข้อย่อย ' + k], ['sec:' + k + ':points', 'รายละเอียดหัวข้อย่อย ' + k], ['sec:' + k + ':icon', 'ไอคอนหัวข้อย่อย ' + k]);
+    } else {
+      o = o.concat([['title', 'หัวเรื่องสไลด์'], ['subtitle', 'คำอธิบาย (หน้าปก)'], ['bullets', 'ประเด็น (รายการ)'], ['stat:value', 'ตัวเลขเด่น'], ['stat:label', 'คำอธิบายตัวเลข'], ['icon', 'ไอคอนสไลด์'],
+        ['closing', 'ข้อความสรุป'], ['presenter', 'ผู้นำเสนอ'], ['org', 'หน่วยงาน'], ['presenterOrg', 'ผู้นำเสนอ · หน่วยงาน'], ['footer', 'ท้ายสไลด์'], ['pageNum', 'เลขหน้า'], ['pill', 'กลุ่มเป้าหมาย']]);
+    }
+    if (e.role && !o.some(function (x) { return x[0] === e.role; })) o.push([e.role, e.role]);
+    return o;
   }
 
   function renderDocCanvases(scale) {
@@ -5407,9 +5763,11 @@
         var fig = document.createElement('div');
         fig.className = 'space-y-1.5';
         fig.innerHTML = '<div class="flex items-center justify-between text-xs text-slate-500 px-1"><span>' + (info ? 'หน้า ' : 'สไลด์ ') + (i + 1) + '</span>' +
-          '<span class="flex items-center gap-2.5 whitespace-nowrap">' + (cv._free ? '<span class="px-1.5 rounded bg-amber-100 text-amber-700" title="หน้านี้จัดวางอิสระ">อิสระ</span><button type="button" data-unfree="' + i + '" class="text-slate-500 hover:underline" title="ทิ้งการจัดวางอิสระ แล้วจัดอัตโนมัติจากข้อความ">↺ อัตโนมัติ</button>' : '') +
+          '<span class="flex items-center gap-2.5 whitespace-nowrap">' + (cv._tpl ? '<span class="max-w-[7rem] truncate px-1.5 rounded bg-emerald-100 text-emerald-700" title="แม่แบบ: ' + esc(cv._tpl) + '">🧩 ' + esc(cv._tpl) + '</span>' : '') + (cv._free ? '<span class="px-1.5 rounded bg-amber-100 text-amber-700" title="หน้านี้จัดวางอิสระ">อิสระ</span><button type="button" data-unfree="' + i + '" class="text-slate-500 hover:underline" title="ทิ้งการจัดวางอิสระ แล้วจัดอัตโนมัติจากข้อความ">↺ อัตโนมัติ</button>' : '') +
           '<button type="button" data-free="' + i + '" class="font-medium text-indigo-600 hover:underline" title="จัดวางอิสระ: ย้าย/ย่อขยาย/แก้สี/เพิ่มหรือลบ ทุกชิ้นในหน้านี้">✏️ จัดวาง</button>' +
+          '<button type="button" data-tpl="' + i + '" class="font-medium text-emerald-700 hover:underline" title="เลือก/จัดการแม่แบบของหน้านี้">🧩 แม่แบบ</button>' +
           '<button type="button" data-dl="' + i + '" class="text-indigo-600 hover:underline">⬇️ PNG</button></span></div>' +
+          (cv._missing ? '<div class="text-xs text-amber-600 px-1">⚠️ แม่แบบนี้มีช่องหัวข้อย่อยไม่พอ — มี ' + cv._missing + ' หัวข้อที่ไม่แสดง (เพิ่มช่องในแม่แบบ หรือย้ายไปหน้าอื่น)</div>' : '') +
           (cv._overflow ? '<div class="text-xs text-amber-600 px-1">⚠️ เนื้อหาหน้านี้แน่นเกินไป ลองลดข้อความหรือเพิ่มจำนวนหน้า</div>' : '');
         cv.className = 'doc-canvas';
         cv.title = 'ดับเบิลคลิกเพื่อจัดวางอิสระ';
@@ -5690,7 +6048,7 @@
 
         list.forEach(function (it, idx) {
           var sl = pptx.addSlide();
-          if (slideFree(C, it)) {
+          if (slideFree(C, it) || (it.type === 'cover' ? C.coverTpl : it.type === 'end' ? C.endTpl : (it.s.tpl || it.s.pic || it.s.bg || it.s.bg2))) {
             var ops = [], kk = 13.333 / SW;
             REC = ops;
             try { drawSlide(C, it, idx, total, img, 0.2); } finally { REC = null; REC_PAUSE = false; }
