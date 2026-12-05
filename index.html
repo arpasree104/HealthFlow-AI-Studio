@@ -3871,6 +3871,7 @@
         highlight: { value: str(hl.value), label: str(hl.label) },
         cols: [0, 1, 2, 3].indexOf(Number(p.cols)) >= 0 ? Number(p.cols) : 0,
         textScale: clampScale(p.textScale),
+        rows: arr(p.rows).slice(0, 10).map(function (v) { return Math.min(4, Math.max(1, Math.round(Number(v) || 1))); }),
         sections: arr(p.sections).slice(0, 10).map(normSection)
       };
     });
@@ -4269,6 +4270,30 @@
   }
   function edLbl(t) { return '<div class="text-xs font-medium text-slate-500 mt-2 mb-1">' + t + '</div>'; }
 
+  function colBtn(act, attrs, v, on, label) {
+    return '<button type="button" data-act="' + act + '" ' + attrs + ' data-v="' + v + '" class="min-w-[1.75rem] px-1.5 py-0.5 rounded-lg border ' + (on ? 'bg-indigo-500 text-white border-indigo-500' : 'bg-white border-slate-200 hover:border-indigo-300') + '">' + label + '</button>';
+  }
+  // per-page layout: columns for every row + drag hint
+  function layoutBox(p, pi) {
+    var rows = infoRows(p), nf = (p.rows || []).length;
+    var h = '<div class="text-xs rounded-xl bg-indigo-50/70 border border-indigo-100 p-2 space-y-1.5">' +
+      '<div class="flex flex-wrap items-center gap-1.5"><span class="font-medium text-indigo-700">📐 จัดวางกล่อง</span><span class="flex-1"></span><span class="text-slate-500">ขนาดตัวอักษร</span>' + scaleSelect('pages.' + pi + '.textScale', p.textScale) + '</div>';
+    rows.forEach(function (g, r) {
+      var names = g.items.map(function (it) { return esc((it.s.icon || '') + ' ' + (str(it.s.title) || 'กล่อง ' + (it.i + 1))); });
+      h += '<div class="flex items-center gap-1 rounded-lg bg-white/80 border border-white px-1.5 py-1">' +
+        '<span class="w-11 shrink-0 font-medium ' + (r < nf ? 'text-indigo-700' : 'text-slate-400') + '">แถว ' + (r + 1) + '</span>' +
+        [1, 2, 3, 4].map(function (v) { return colBtn('rowCols', 'data-p="' + pi + '" data-r="' + r + '"', v, g.n === v, v); }).join('') +
+        '<span class="flex-1 min-w-0 truncate text-slate-500 ml-1" title="' + names.join(' | ') + '">' + names.join(' <span class="text-slate-300">|</span> ') + '</span>' +
+        (r < nf ? '<button type="button" data-act="rowDel" data-p="' + pi + '" data-r="' + r + '" class="text-slate-400 hover:text-rose-500 px-1" title="ลบการตั้งค่าแถวนี้">✕</button>' : '<span class="text-[10px] text-slate-400 px-1">อัตโนมัติ</span>') +
+        '</div>';
+    });
+    h += '<div class="flex flex-wrap items-center gap-1"><span class="text-slate-500 mr-1">แถวที่ไม่ได้ตั้งค่า ใช้</span>' +
+      [0, 1, 2, 3].map(function (v) { return colBtn('cols', 'data-p="' + pi + '"', v, (p.cols || 0) === v, v ? v + ' คอลัมน์' : 'อัตโนมัติ'); }).join('') +
+      (nf ? '<span class="flex-1"></span><button type="button" data-act="rowReset" data-p="' + pi + '" class="text-indigo-600 hover:underline">↺ รีเซ็ตทุกแถว</button>' : '') + '</div>' +
+      '<div class="text-[11px] text-slate-500">💡 กดตัวเลขเพื่อกำหนดจำนวนคอลัมน์ของแต่ละแถว · ลากกล่องในภาพตัวอย่างไปวางทับกล่องอื่นเพื่อสลับตำแหน่ง</div></div>';
+    return h;
+  }
+
   function renderDocEditor() {
     var c = curDoc().content, h = [];
     if (!c) { $('docEditor').innerHTML = ''; return; }
@@ -4278,10 +4303,7 @@
         h.push('<div class="ed-box space-y-2"><div class="flex items-center justify-between"><span class="font-semibold text-indigo-700">📄 หน้า ' + (pi + 1) + '</span>' +
           (c.pages.length > 1 ? edBtn('delPage', 'data-p="' + pi + '"', '🗑️ ลบหน้า', 'text-rose-500 hover:underline') : '') + '</div>');
         if (pi > 0) h.push(edIn('pages.' + pi + '.heading', p.heading, 'หัวข้อของหน้านี้'));
-        h.push('<div class="flex flex-wrap items-center gap-1.5 text-xs rounded-xl bg-indigo-50/70 border border-indigo-100 p-2"><span class="font-medium text-indigo-700 mr-1">📐 จัดวาง</span><span class="text-slate-500">คอลัมน์</span>' +
-          [0, 1, 2, 3].map(function (v) {
-            return '<button type="button" data-act="cols" data-p="' + pi + '" data-v="' + v + '" class="px-2 py-0.5 rounded-lg border ' + ((p.cols || 0) === v ? 'bg-indigo-500 text-white border-indigo-500' : 'bg-white border-slate-200 hover:border-indigo-300') + '">' + (v || 'อัตโนมัติ') + '</button>';
-          }).join('') + '<span class="text-slate-500 ml-2">ขนาดตัวอักษร</span>' + scaleSelect('pages.' + pi + '.textScale', p.textScale) + '</div>');
+        h.push(layoutBox(p, pi));
         h.push('<div class="grid grid-cols-3 gap-2">' + edIn('pages.' + pi + '.highlight.value', p.highlight.value, 'ตัวเลขเด่น เช่น 80%') +
           '<div class="col-span-2">' + edIn('pages.' + pi + '.highlight.label', p.highlight.label, 'คำอธิบายตัวเลข (ไม่บังคับ)') + '</div></div>');
         p.sections.forEach(function (s, si) {
@@ -4343,6 +4365,14 @@
     else if (act === 'downSec') swap(c.pages[p].sections, s, s + 1);
     else if (act === 'addPage') { setInfoPages(c.pages.length + 1); return; }
     else if (act === 'cols') c.pages[p].cols = Number(b.getAttribute('data-v'));
+    else if (act === 'rowCols') {
+      // rows up to the clicked one become fixed, with the clicked row set to the chosen columns
+      var r = Number(b.getAttribute('data-r')), pg = c.pages[p], cur = infoRows(pg).map(function (g) { return g.n; });
+      var nr = cur.slice(0, r + 1); nr[r] = Number(b.getAttribute('data-v'));
+      pg.rows = (pg.rows || []).length > r + 1 ? pg.rows.slice(0, r).concat([nr[r]], pg.rows.slice(r + 1)) : nr;
+    }
+    else if (act === 'rowDel') c.pages[p].rows.splice(Number(b.getAttribute('data-r')), 1);
+    else if (act === 'rowReset') c.pages[p].rows = [];
     else if (act === 'delPage') { c.pages.splice(p, 1); docs.info.pages = c.pages.length; syncDocPills(); }
     else if (act === 'addSlide') c.slides.push({ title: 'หัวข้อใหม่', icon: '💡', bullets: ['ประเด็นสำคัญ'], stat: { value: '', label: '' }, notes: '' });
     else if (act === 'delSlide') c.slides.splice(i, 1);
@@ -4500,43 +4530,43 @@
       y += ch + 26 * f;
     }
 
-    // section cards: masonry columns, "wide" cards span the full row
-    var secs = page.sections.filter(function (s) { return str(s.title) || lines(s.points).length; });
-    var cols = Number(page.cols) || (secs.length >= 4 ? 2 : 1), gap = 22;
-    var colW = (W - pad * 2 - gap * (cols - 1)) / cols;
-    var colY = []; for (var k = 0; k < cols; k++) colY.push(y);
+    // section cards: rows of boxes; page.rows = [cols of row 1, cols of row 2, ...], the rest use page.cols
+    var groups = infoRows(page), gap = 22;
     var cp = 26 * Math.max(0.8, f), ic = 62 * Math.max(0.8, f);
-    secs.forEach(function (s) {
-      var wide = cols > 1 && s.wide, ci = 0, x, cy, cw;
-      if (wide) { cy = Math.max.apply(null, colY); x = pad; cw = W - pad * 2; }
-      else { ci = colY.indexOf(Math.min.apply(null, colY)); x = pad + ci * (colW + gap); cy = colY[ci]; cw = colW; }
-      var titleW = cw - cp * 2 - ic - 18;
-      var tH = textBlock(c, s.title, 0, 0, titleW, F(600, 31 * f), 41 * f, '#0f172a', false);
-      var topH = Math.max(ic, tH);
-      var pts = lines(s.points), pw = cw - cp * 2 - 26, ph = 0;
-      pts.forEach(function (p) { ph += textBlock(c, p, 0, 0, pw, F(400, 25 * f), 37 * f, '#334155', false) + 8 * f; });
-      var cardH = cp + topH + (pts.length ? 14 * f + ph - 8 * f : 0) + cp;
-      if (draw) {
+    groups.forEach(function (g) {
+      var colW = (W - pad * 2 - gap * (g.n - 1)) / g.n;
+      var ms = g.items.map(function (it) {
+        var s = it.s, cw = colW;
+        var titleW = cw - cp * 2 - ic - 18;
+        var tH = textBlock(c, s.title, 0, 0, titleW, F(600, 31 * f), 41 * f, '#0f172a', false);
+        var topH = Math.max(ic, tH);
+        var pts = lines(s.points), pw = cw - cp * 2 - 26, ph = 0;
+        pts.forEach(function (p) { ph += textBlock(c, p, 0, 0, pw, F(400, 25 * f), 37 * f, '#334155', false) + 8 * f; });
+        return { it: it, titleW: titleW, tH: tH, topH: topH, pts: pts, pw: pw, ph: ph, h: cp + topH + (pts.length ? 14 * f + ph - 8 * f : 0) + cp };
+      });
+      var rowH = Math.max.apply(null, ms.map(function (m) { return m.h; }));
+      if (draw) ms.forEach(function (m, ci) {
+        var s = m.it.s, x = pad + ci * (colW + gap), cy = y, cw = colW, cardH = rowH;
+        if (HITS) HITS.push({ si: m.it.i, x: x, y: cy, w: cw, h: cardH });
         shadowCard(c, x, cy, cw, cardH, 26);
         circleFill(c, x + cp + ic / 2, cy + cp + ic / 2, ic / 2, rgba(T.a, 0.13));
         c.font = F(400, ic * 0.52); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000';
         c.fillText(s.icon || '✅', x + cp + ic / 2, cy + cp + ic / 2 + 2);
         rec({ t: 'text', text: s.icon || '✅', x: x + cp, y: cy + cp, w: ic, h: ic, size: ic * 0.52, weight: 400, color: '#000000', align: 'center', lh: ic, valign: 'middle' });
-        textBlock(c, s.title, x + cp + ic + 18, cy + cp + Math.max(0, (ic - tH) / 2), titleW, F(600, 31 * f), 41 * f, '#0f172a', true);
-        var py = cy + cp + topH + 14 * f, py0 = py;
+        textBlock(c, s.title, x + cp + ic + 18, cy + cp + Math.max(0, (ic - m.tH) / 2), m.titleW, F(600, 31 * f), 41 * f, '#0f172a', true);
+        var py = cy + cp + m.topH + 14 * f, py0 = py;
         REC_PAUSE = true;
-        pts.forEach(function (p) {
+        m.pts.forEach(function (p) {
           c.beginPath(); c.arc(x + cp + 7, py + 37 * f / 2, 5.5, 0, Math.PI * 2); c.fillStyle = T.a; c.fill();
-          py += textBlock(c, p, x + cp + 26, py, pw, F(400, 25 * f), 37 * f, '#334155', true) + 8 * f;
+          py += textBlock(c, p, x + cp + 26, py, m.pw, F(400, 25 * f), 37 * f, '#334155', true) + 8 * f;
         });
         REC_PAUSE = false;
         c.font = F(400, 25 * f);
-        if (pts.length) rec({ t: 'bullets', items: pts.map(function (p) { return wrapText(c, p, pw); }), x: x + cp, y: py0, w: cw - cp * 2, h: ph, size: 25 * f, lh: 37 * f, gap: 8 * f, indent: 26, color: '#334155' });
-      }
-      if (wide) { for (var q = 0; q < cols; q++) colY[q] = cy + cardH + gap; }
-      else colY[ci] = cy + cardH + gap;
+        if (m.pts.length) rec({ t: 'bullets', items: m.pts.map(function (p) { return wrapText(c, p, m.pw); }), x: x + cp, y: py0, w: cw - cp * 2, h: m.ph, size: 25 * f, lh: 37 * f, gap: 8 * f, indent: 26, color: '#334155' });
+      });
+      y += rowH + gap;
     });
-    if (secs.length) y = Math.max.apply(null, colY) - gap + 26 * f;
+    if (groups.length) y += 26 * f - gap;
 
     if (last && C.cta) {
       var ctaW = W - pad * 2 - 64;
@@ -4565,6 +4595,21 @@
     }
     return y + footH + 10;
   }
+  // groups a page's boxes into rows: [{n: columns, items: [{s: section, i: index}]}]
+  function infoRows(page) {
+    var secs = [];
+    page.sections.forEach(function (s, i) { if (str(s.title) || lines(s.points).length) secs.push({ s: s, i: i }); });
+    var auto = Number(page.cols) || (secs.length >= 4 ? 2 : 1), out = [], k = 0;
+    (page.rows || []).forEach(function (n) { if (k < secs.length) { out.push({ n: n, items: secs.slice(k, k + n), fixed: true }); k += n; } });
+    while (k < secs.length) {
+      if (auto > 1 && secs[k].s.wide) { out.push({ n: 1, items: [secs[k++]] }); continue; }
+      var take = [];
+      while (take.length < auto && k < secs.length && !(auto > 1 && secs[k].s.wide)) take.push(secs[k++]);
+      out.push({ n: auto, items: take });
+    }
+    return out;
+  }
+  var HITS = null;
   function drawInfoPage(C, pi, img, scale) {
     var sz = INFO_SIZES[docs.info.size] || INFO_SIZES.a4, page = C.pages[pi];
     var o = newCanvas(sz.w, sz.h, scale);
@@ -4578,7 +4623,9 @@
       for (var t = 0; t < 10 && need(f) > sz.h; t++) f -= 0.06;
     }
     o.cv._overflow = need(f) > sz.h;
-    layoutInfo(o.c, C, pi, img, sz.w, sz.h, f, true);
+    HITS = [];
+    try { layoutInfo(o.c, C, pi, img, sz.w, sz.h, f, true); } finally { o.cv._hits = HITS; HITS = null; }
+    o.cv._page = pi;
     return o.cv;
   }
 
@@ -4688,6 +4735,54 @@
     });
   }
   var previewSeq = 0;
+  // drag a box in the infographic preview and drop it on another box to swap them
+  function bindBoxDrag(cv, holder) {
+    var sz = INFO_SIZES[docs.info.size] || INFO_SIZES.a4, drag = null;
+    function pt(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * sz.w / r.width, y: (e.clientY - r.top) * sz.h / r.height }; }
+    function hitAt(e) { var q = pt(e); return cv._hits.filter(function (h) { return q.x >= h.x && q.x <= h.x + h.w && q.y >= h.y && q.y <= h.y + h.h; })[0] || null; }
+    function mark(h, cls) {
+      var d = document.createElement('div');
+      d.className = 'absolute pointer-events-none rounded-xl transition-all ' + cls;
+      d.style.left = (h.x / sz.w * 100) + '%'; d.style.top = (h.y / sz.h * 100) + '%';
+      d.style.width = (h.w / sz.w * 100) + '%'; d.style.height = (h.h / sz.h * 100) + '%';
+      holder.appendChild(d); return d;
+    }
+    function clear() { if (!drag) return; [drag.src, drag.tgt].forEach(function (d) { if (d) d.remove(); }); drag = null; cv.style.cursor = ''; }
+    cv.addEventListener('pointermove', function (e) {
+      if (!drag) { cv.style.cursor = hitAt(e) ? 'grab' : ''; return; }
+      if (!drag.on) {
+        if (Math.abs(e.clientX - drag.x0) + Math.abs(e.clientY - drag.y0) < 6) return;
+        drag.on = true; drag.src = mark(drag.from, 'bg-indigo-500/15 outline-dashed outline-2 outline-indigo-400');
+      }
+      cv.style.cursor = 'grabbing';
+      var h = hitAt(e);
+      if (h !== drag.over) {
+        if (drag.tgt) { drag.tgt.remove(); drag.tgt = null; }
+        drag.over = h;
+        if (h && h !== drag.from) drag.tgt = mark(h, 'ring-4 ring-emerald-400 bg-emerald-400/15');
+      }
+    });
+    cv.addEventListener('pointerdown', function (e) {
+      if (e.button) return;
+      var h = hitAt(e); if (!h) return;
+      drag = { from: h, x0: e.clientX, y0: e.clientY, on: false };
+      try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+      e.preventDefault();
+    });
+    cv.addEventListener('pointerup', function () {
+      if (!drag) return;
+      var from = drag.from, to = drag.on ? drag.over : null;
+      clear();
+      if (!to || to === from) return;
+      var C = docs.info.content, secs = C && C.pages[cv._page] && C.pages[cv._page].sections;
+      if (!secs) return;
+      var t = secs[from.si]; secs[from.si] = secs[to.si]; secs[to.si] = t;
+      saveDocs(); renderDocEditor(); renderDocPreview();
+      toast('success', 'สลับตำแหน่งกล่องแล้ว');
+    });
+    cv.addEventListener('pointercancel', clear);
+    cv.addEventListener('pointerleave', function () { if (!drag) cv.style.cursor = ''; });
+  }
   function renderDocPreview() {
     if (!curDoc().content || appMode === 'video') return;
     var seq = ++previewSeq, info = docKind === 'info';
@@ -4703,7 +4798,13 @@
           '<button type="button" data-dl="' + i + '" class="text-indigo-600 hover:underline">⬇️ PNG</button></div>' +
           (cv._overflow ? '<div class="text-xs text-amber-600 px-1">⚠️ เนื้อหาหน้านี้แน่นเกินไป ลองลดข้อความหรือเพิ่มจำนวนหน้า</div>' : '');
         cv.className = 'doc-canvas';
-        fig.appendChild(cv);
+        if (info && cv._hits && cv._hits.length > 1) {
+          var holder = document.createElement('div');
+          holder.className = 'relative select-none';
+          holder.appendChild(cv);
+          fig.appendChild(holder);
+          bindBoxDrag(cv, holder);
+        } else fig.appendChild(cv);
         wrap.appendChild(fig);
       });
     });
